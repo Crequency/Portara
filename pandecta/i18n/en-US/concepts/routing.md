@@ -2,7 +2,6 @@
 title: Routing and failover
 description: How a request picks a candidate, what happens after a failure, and when it gives up.
 order: 4
-contributors: [Dynesshely]
 ---
 
 # Routing and failover

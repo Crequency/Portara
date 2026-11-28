@@ -2,7 +2,6 @@
 title: Billing
 description: The two rate layers, billing units, per-request accounting and how to read a bill.
 order: 8
-contributors: [Dynesshely]
 ---
 
 # Billing

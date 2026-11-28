@@ -2,7 +2,6 @@
 title: 数据面 API
 description: 面向客户端的 /v1 接口：模型、对话、补全、嵌入、余额查询。
 order: 10
-contributors: [Dynesshely]
 ---
 
 # 数据面 API

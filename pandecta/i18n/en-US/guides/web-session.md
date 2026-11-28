@@ -2,7 +2,6 @@
 title: Web-session channels
 description: When an upstream only exposes data in a web console, how to hand the login state to the gateway and keep it alive.
 order: 9
-contributors: [Dynesshely]
 ---
 
 # Web-session channels

@@ -2,7 +2,6 @@
 title: Data-plane API
 description: "The /v1 surface for clients: models, chat, completions, embeddings, usage."
 order: 10
-contributors: [Dynesshely]
 ---
 
 # Data-plane API

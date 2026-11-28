@@ -2,7 +2,6 @@
 title: Environment variables
 description: Process-level configuration read at startup, with defaults and production requirements.
 order: 14
-contributors: [Dynesshely]
 ---
 
 # Environment variables

@@ -2,7 +2,6 @@
 title: 余额与用量适配器
 description: 面板上的余额、限额窗口与账期数字是怎么来的，以及为什么有时读不到。
 order: 5
-contributors: [Dynesshely]
 ---
 
 # 余额与用量适配器

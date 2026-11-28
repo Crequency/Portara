@@ -2,7 +2,6 @@
 title: Concepts
 description: How channels, accounts, aliases, model routes, keys and billing fit together.
 order: 3
-contributors: [Dynesshely]
 ---
 
 # Concepts

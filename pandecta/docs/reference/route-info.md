@@ -2,7 +2,6 @@
 title: 路由信息
 description: 客户端可见的负载均衡状态：响应头、查询接口与隐私开关。
 order: 12
-contributors: [Dynesshely]
 ---
 
 # 路由信息

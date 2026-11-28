@@ -2,7 +2,6 @@
 title: 参考
 description: 接口、设置项、环境变量与路由信息的速查。
 order: 10
-contributors: [Dynesshely]
 ---
 
 # 参考

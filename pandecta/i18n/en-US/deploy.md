@@ -2,7 +2,6 @@
 title: Deployment
 description: Three deployment shapes, reverse-proxy notes and upgrade caveats.
 order: 15
-contributors: [Dynesshely]
 ---
 
 # Deployment

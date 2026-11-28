@@ -2,7 +2,6 @@
 title: 控制面 API
 description: /api 下的管理接口清单与鉴权方式。
 order: 11
-contributors: [Dynesshely]
 ---
 
 # 控制面 API

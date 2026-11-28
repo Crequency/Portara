@@ -2,7 +2,6 @@
 title: Route info
 description: "Client-visible load-balancing state: response headers, query endpoint and privacy switches."
 order: 12
-contributors: [Dynesshely]
 ---
 
 # Route info

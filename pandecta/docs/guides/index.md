@@ -2,7 +2,6 @@
 title: 使用指南
 description: 密钥、计费与网页会话型渠道的配置方式。
 order: 6
-contributors: [Dynesshely]
 ---
 
 # 使用指南

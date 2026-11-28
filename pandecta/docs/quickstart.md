@@ -2,7 +2,6 @@
 title: 快速开始
 description: 用 Docker Compose 起依赖，本地构建并跑通第一个请求。
 order: 2
-contributors: [Dynesshely]
 ---
 
 # 快速开始

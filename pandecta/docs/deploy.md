@@ -2,7 +2,6 @@
 title: 部署
 description: 三种部署形态、反向代理与升级注意事项。
 order: 15
-contributors: [Dynesshely]
 ---
 
 # 部署

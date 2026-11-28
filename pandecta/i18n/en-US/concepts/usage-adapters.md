@@ -2,7 +2,6 @@
 title: Balance and usage adapters
 description: Where balances, quota windows and period figures come from, and why they are sometimes unavailable.
 order: 5
-contributors: [Dynesshely]
 ---
 
 # Balance and usage adapters
