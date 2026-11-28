@@ -66,4 +66,5 @@ jobs:
           REF: ${{ github.ref_name }}
           SHA: ${{ github.sha }}
           ACTOR: ${{ github.actor }}
-        run: node --input-type=module .github/workflows/pandecta-notify.mjs
+        # .mjs 本身已是 ESM，不需要 --input-type（那个选项只对 -e / stdin 生效）
+        run: node .github/workflows/pandecta-notify.mjs
