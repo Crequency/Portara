@@ -1,0 +1,66 @@
+# Portara · 文档站构建触发
+#
+# 只做一件事：pandecta/ 下的内容在 main 上变化时，用签名请求通知 Pandecta 重建站点。
+#
+# 为什么不在这里构建：文档站由 Pandecta 平台构建（浅克隆 → 构建 → 存为不可变 Release → 发布），
+# 仓库里没有构建脚本，也不该有。这个 workflow 只把「有新 commit」这件事告诉平台。
+#
+# 凭据：webhook 地址与签名密钥都存在仓库 Secrets 里，从不落进仓库文件。
+#   PANDECTA_WEBHOOK_URL     — 完整 webhook 地址
+#   PANDECTA_WEBHOOK_SECRET  — 形如 whsec_<base64url>，用完整原文作为 HMAC 密钥
+#
+# 签名规范（以平台源码 packages/platform/src/crypto.ts 的 computeWebhookSignature 为准）：
+#   X-Pandecta-Timestamp: <unix 秒>
+#   X-Pandecta-Signature: "sha256=" + HMAC-SHA256(secret, "<timestamp>.<raw body>") 的小写 hex
+#   - 分隔符是「.」（点），不是冒号
+#   - secret 用完整原文（含 whsec_ 前缀）作为密钥，不解码、不剥前缀
+#   - 服务端会剥掉 sha256= 前缀再比较，带不带都能过；这里统一带上，便于排错时辨认版本
+
+name: Docs
+
+on:
+  push:
+    branches: [main]
+    # 只有文档站内容或这个 workflow 自身变了才触发 —— 改代码不该让文档重建
+    paths:
+      - "pandecta/**"
+      - ".github/workflows/pandecta.yml"
+  # 手动触发，便于验证签名与重跑
+  workflow_dispatch:
+
+# 连续推送时只保留最后一轮：文档站只需要构建最新内容
+concurrency:
+  group: pandecta-webhook
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check required secrets
+        env:
+          URL: ${{ secrets.PANDECTA_WEBHOOK_URL }}
+          SECRET: ${{ secrets.PANDECTA_WEBHOOK_SECRET }}
+        run: |
+          missing=""
+          [ -z "$URL" ] && missing="$missing PANDECTA_WEBHOOK_URL"
+          [ -z "$SECRET" ] && missing="$missing PANDECTA_WEBHOOK_SECRET"
+          if [ -n "$missing" ]; then
+            echo "::error::缺少仓库 Secret：$missing"
+            echo "在 Settings → Secrets and variables → Actions 里配置后重试。"
+            exit 1
+          fi
+
+      - name: Send signed webhook
+        env:
+          WEBHOOK_URL: ${{ secrets.PANDECTA_WEBHOOK_URL }}
+          WEBHOOK_SECRET: ${{ secrets.PANDECTA_WEBHOOK_SECRET }}
+          REPO: ${{ github.repository }}
+          REF: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+          ACTOR: ${{ github.actor }}
+        run: node --input-type=module .github/workflows/pandecta-notify.mjs
