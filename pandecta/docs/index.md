@@ -3,6 +3,9 @@ title: Portara 文档
 description: 企业级 AI API 网关：单一 OpenAI 兼容入口、渠道路由、余额用量适配、计费与审计。
 order: 1
 banner: /img/pandecta-hero.svg
+# 显式给空串：平台在 bannerTitle 为 null 时会回退用页面标题，
+# 而海报上已有 PORTARA 字标，再叠一层标题就重复了。
+bannerTitle: ""
 ---
 
 # Portara 文档
