@@ -2,6 +2,7 @@
 title: Control-plane API
 description: The /api surface behind the console, and how it authenticates.
 order: 11
+contributors: [Dynesshely]
 ---
 
 # Control-plane API

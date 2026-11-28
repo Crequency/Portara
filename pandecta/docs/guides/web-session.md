@@ -2,6 +2,7 @@
 title: 网页会话型渠道
 description: 上游只在网页控制台给数据时，怎么把登录态交给网关并让它长期有效。
 order: 9
+contributors: [Dynesshely]
 ---
 
 # 网页会话型渠道

@@ -2,6 +2,7 @@
 title: Settings
 description: Every runtime setting, its default and what it does.
 order: 13
+contributors: [Dynesshely]
 ---
 
 # Settings

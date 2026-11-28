@@ -2,6 +2,7 @@
 title: 设置项
 description: 运行时设置的全部键、默认值与作用。
 order: 13
+contributors: [Dynesshely]
 ---
 
 # 设置项

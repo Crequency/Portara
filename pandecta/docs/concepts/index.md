@@ -2,6 +2,7 @@
 title: 核心概念
 description: 渠道、账户、别名、模型路由、密钥与计费之间的关系。
 order: 3
+contributors: [Dynesshely]
 ---
 
 # 核心概念

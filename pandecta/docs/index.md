@@ -6,6 +6,7 @@ banner: /img/pandecta-hero.svg
 # 显式给空串：平台在 bannerTitle 为 null 时会回退用页面标题，
 # 而海报上已有 PORTARA 字标，再叠一层标题就重复了。
 bannerTitle: ""
+contributors: [Dynesshely]
 ---
 
 # Portara 文档

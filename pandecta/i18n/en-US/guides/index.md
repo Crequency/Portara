@@ -2,6 +2,7 @@
 title: Guides
 description: How to configure keys, billing and web-session channels.
 order: 6
+contributors: [Dynesshely]
 ---
 
 # Guides

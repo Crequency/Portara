@@ -2,6 +2,7 @@
 title: Reference
 description: Interfaces, settings, environment variables and routing info at a glance.
 order: 10
+contributors: [Dynesshely]
 ---
 
 # Reference

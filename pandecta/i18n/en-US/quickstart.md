@@ -2,6 +2,7 @@
 title: Quick start
 description: Bring up dependencies with Docker Compose, build locally and send your first request.
 order: 2
+contributors: [Dynesshely]
 ---
 
 # Quick start

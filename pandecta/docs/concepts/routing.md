@@ -2,6 +2,7 @@
 title: 路由与故障转移
 description: 一次请求如何在候选渠道间择优、失败后如何切换、什么时候停止。
 order: 4
+contributors: [Dynesshely]
 ---
 
 # 路由与故障转移

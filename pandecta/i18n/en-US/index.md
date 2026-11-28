@@ -7,6 +7,7 @@ banner: /img/pandecta-hero.svg
 # page title and paints it over the banner. The artwork already carries the
 # PORTARA wordmark, so a second title would just repeat it.
 bannerTitle: ""
+contributors: [Dynesshely]
 ---
 
 # Portara Docs
