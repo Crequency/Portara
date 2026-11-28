@@ -43,7 +43,7 @@ and call the gateway with any OpenAI SDK.
 ## Documentation
 
 The full documentation site lives in [`pandecta/`](pandecta/) and is published by
-[Pandecta](https://docs.nimatattic.com) at `https://docs.nimatattic.com/portara`.
+[Pandecta](https://docs.nimatattic.com) at `https://docs.nimatattic.com/crequency/portara`.
 
 ```text
 pandecta/pandecta.yaml   site declaration (the only one in this repo)

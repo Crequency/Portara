@@ -90,7 +90,7 @@ API 密钥 ──┬── 模型白名单
 - **有效期**：到期自动失效
 - **读取余额的权限**：是否允许用自己的密钥查上游余额（`/v1/usage`）
 
-详见 [API 密钥](/portara/guides/keys)。
+详见 [API 密钥](/crequency/portara/guides/keys)。
 
 ## 计费
 
@@ -102,7 +102,7 @@ API 密钥 ──┬── 模型白名单
 | 卖价 | `alias_rates` | 按别名记录你向用户收多少 |
 | 账户余额 | `user_billing` | 用户的产品余额与套餐 |
 
-逐请求落账后，成本、收入与毛利都能在控制台查到。详见 [计费](/portara/guides/billing)。
+逐请求落账后，成本、收入与毛利都能在控制台查到。详见 [计费](/crequency/portara/guides/billing)。
 
 ## 会话粘性
 
@@ -120,5 +120,5 @@ API 密钥 ──┬── 模型白名单
 
 ## 接下来
 
-- [路由与故障转移](/portara/concepts/routing)：失败后到底发生了什么
-- [余额与用量适配器](/portara/concepts/usage-adapters)：面板上的数字从哪来
+- [路由与故障转移](/crequency/portara/concepts/routing)：失败后到底发生了什么
+- [余额与用量适配器](/crequency/portara/concepts/usage-adapters)：面板上的数字从哪来

@@ -65,7 +65,7 @@ alias: balance/deepseek-flash
 
 > 默认 `maxChannelAttempts = 0`（全部候选）配合时间预算：
 > 可用性优先，用**总时间**而不是次数兜底 —— 候选很多时也不会失控。
-> 完整默认值见[设置项](/portara/reference/settings)。
+> 完整默认值见[设置项](/crequency/portara/reference/settings)。
 
 ## 冷却策略
 
@@ -85,7 +85,7 @@ alias: balance/deepseek-flash
 - `x-portara-route` / `x-portara-route-attempts` / `x-portara-route-switch`：路由信息（默认关闭）
 
 失败与切换事件同时写入 `lb_events`，可用 `GET /v1/route-info` 或控制台查看。
-详见[路由信息](/portara/reference/route-info)。
+详见[路由信息](/crequency/portara/reference/route-info)。
 
 ## 常见调优
 

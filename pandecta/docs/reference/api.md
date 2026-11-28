@@ -110,7 +110,7 @@ curl http://127.0.0.1:52740/v1/chat/completions \
 | `x-portara-route-switch` | 发生切换时 | 切换原因 |
 | `x-portara-concurrency-wait-ms` | 排过队时 | 等并发槽位耗时 |
 
-细节见[路由信息](/portara/reference/route-info)。
+细节见[路由信息](/crequency/portara/reference/route-info)。
 
 ## 余额查询
 

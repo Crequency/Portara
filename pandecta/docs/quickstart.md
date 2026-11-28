@@ -37,7 +37,7 @@ openssl rand -hex 32
 
 把结果分别写进 `PORTARA_MASTER_KEY` 与 `PORTARA_SESSION_SECRET`，
 再把 `PORTARA_ADMIN_PASSWORD` 从占位值改成自己的口令。
-完整清单见[环境变量](/portara/reference/env)。
+完整清单见[环境变量](/crequency/portara/reference/env)。
 
 > 开发模式下缺失这两把密钥会用内置弱值并打印醒目告警，
 > 但**对外部署前必须替换**——弱密钥意味着上游凭据可被离线解开。

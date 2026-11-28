@@ -1,7 +1,7 @@
 # 路由信息（客户端可见的负载均衡状态）
 
 > 本文档描述**客户端可用的路由信息能力**。
-> 同一份内容已整理进文档站：<https://docs.nimatattic.com/portara/reference/route-info>。
+> 同一份内容已整理进文档站：<https://docs.nimatattic.com/crequency/portara/reference/route-info>。
 > 两处如有出入，以文档站那版为准（它随平台版本维护）。
 
 > 面向客户端 / 插件作者。网关实现的源码位置见文末。

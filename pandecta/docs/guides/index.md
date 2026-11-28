@@ -10,9 +10,9 @@ order: 6
 
 | 指南 | 适合谁 |
 | --- | --- |
-| [API 密钥](/portara/guides/keys) | 要给应用或同事发一把调用凭据 |
-| [计费](/portara/guides/billing) | 要算清每个模型花了多少、收了多少 |
-| [网页会话型渠道](/portara/guides/web-session) | 上游只在网页控制台给余额与限额 |
+| [API 密钥](/crequency/portara/guides/keys) | 要给应用或同事发一把调用凭据 |
+| [计费](/crequency/portara/guides/billing) | 要算清每个模型花了多少、收了多少 |
+| [网页会话型渠道](/crequency/portara/guides/web-session) | 上游只在网页控制台给余额与限额 |
 
 ## 常见组合
 

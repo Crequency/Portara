@@ -37,12 +37,12 @@ Portara 位于你的应用与背后的模型服务商之间，对外只暴露**�
 
 | 你想做的事 | 看这一页 |
 | --- | --- |
-| 十分钟内跑起来 | [快速开始](/portara/quickstart) |
-| 理解渠道、账户、别名是什么 | [核心概念](/portara/concepts) |
-| 调优失败切换行为 | [路由与故障转移](/portara/concepts/routing) |
-| 让面板显示上游余额 | [余额与用量适配器](/portara/concepts/usage-adapters) |
-| 接入自己的应用 | [数据面 API](/portara/reference/api) |
-| 部署到服务器 | [部署](/portara/deploy) |
+| 十分钟内跑起来 | [快速开始](/crequency/portara/quickstart) |
+| 理解渠道、账户、别名是什么 | [核心概念](/crequency/portara/concepts) |
+| 调优失败切换行为 | [路由与故障转移](/crequency/portara/concepts/routing) |
+| 让面板显示上游余额 | [余额与用量适配器](/crequency/portara/concepts/usage-adapters) |
+| 接入自己的应用 | [数据面 API](/crequency/portara/reference/api) |
+| 部署到服务器 | [部署](/crequency/portara/deploy) |
 
 ## 运行形态
 

@@ -16,7 +16,7 @@ order: 5
 | `http` | 账户密钥（Bearer 或 `x-api-key`）| 上游提供余额 / 用量 API |
 | `session-http` | 浏览器登录态（Cookie）| 上游只在网页控制台里给数据 |
 
-网页会话型需要单独粘贴登录态，见[网页会话型渠道](/portara/guides/web-session)。
+网页会话型需要单独粘贴登录态，见[网页会话型渠道](/crequency/portara/guides/web-session)。
 
 ## 内置适配器
 
@@ -81,4 +81,4 @@ accounts[]
 ## 读取余额的另一种方式
 
 除控制台外，也可以用**客户端密钥**查询自己可读的余额，见
-[数据面 API · 余额查询](/portara/reference/api)。该能力默认关闭，需在密钥上开启。
+[数据面 API · 余额查询](/crequency/portara/reference/api)。该能力默认关闭，需在密钥上开启。
