@@ -40,6 +40,20 @@ pnpm install && pnpm build && pnpm start
 Open <http://127.0.0.1:52740/>, sign in with the administrator account from `.env`, issue a key
 and call the gateway with any OpenAI SDK.
 
+## Documentation
+
+The full documentation site lives in [`pandecta/`](pandecta/) and is published by
+[Pandecta](https://docs.nimatattic.com) at `https://docs.nimatattic.com/portara`.
+
+```text
+pandecta/pandecta.yaml   site declaration (the only one in this repo)
+pandecta/docs/           pages, zh-CN (default locale)
+pandecta/public/         static assets
+```
+
+It is plain Markdown only — no build scripts, no `package.json`. Edit the pages and push;
+the platform rebuilds from the commit.
+
 ## How to Dev
 
 Prerequisites: **Node.js >= 22.12** and **pnpm 11** (`corepack enable && corepack prepare pnpm@11 --activate`),

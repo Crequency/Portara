@@ -1,0 +1,57 @@
+# Portara 文档站声明。
+#
+# 放在仓库的一级子目录 pandecta/ 下 —— 构建器先看仓库根，没有才扫描一级子目录，
+# 找到恰好一份就用它。所有对象都是 strict 的：出现未定义字段会直接让构建失败。
+
+site:
+  id: portara
+  title: Portara 文档
+  basePath: /portara
+  defaultLocale: zh-CN
+
+theme:
+  name: pandecta-default
+  options:
+    accentColor: "#2f6f4e"
+    showBreadcrumbs: true
+    showToc: true
+    codeCollapseLines: 60
+    themeMode: system
+    logoText: Portara
+    footerText: Portara · AGPL-3.0
+
+# nav 的 path 写完整公开路径（含 basePath）。写页面路径也可以，但统一一种更好检查。
+nav:
+  - title: 快速开始
+    path: /portara/quickstart
+  - title: 核心概念
+    path: /portara/concepts
+    children:
+      - title: 路由与故障转移
+        path: /portara/concepts/routing
+      - title: 余额与用量适配器
+        path: /portara/concepts/usage-adapters
+  - title: 使用指南
+    path: /portara/guides
+    children:
+      - title: API 密钥
+        path: /portara/guides/keys
+      - title: 计费
+        path: /portara/guides/billing
+      - title: 网页会话型渠道
+        path: /portara/guides/web-session
+  - title: 参考
+    path: /portara/reference
+    children:
+      - title: 数据面 API
+        path: /portara/reference/api
+      - title: 控制面 API
+        path: /portara/reference/admin-api
+      - title: 路由信息
+        path: /portara/reference/route-info
+      - title: 设置项
+        path: /portara/reference/settings
+      - title: 环境变量
+        path: /portara/reference/env
+  - title: 部署
+    path: /portara/deploy
