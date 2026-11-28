@@ -5,10 +5,11 @@
 
 site:
   id: crequency-portara
-  # 注意：语言映射形式需要 Pandecta >= 0.14（0.14.0 的「多语言连贯性修复」才支持
-  # site.title 映射）。平台实例尚未确认版本时用字符串，避免整站构建失败；
-  # 英文页面的 <title> 由各页 frontmatter 的 title 决定，不受这里影响。
-  title: Portara 文档
+  # 语言映射：英文页面的标题栏、侧边栏首页项与页脚品牌都取 en-US 这一项。
+  # 回退顺序是「目标语言 → 同一主语言的键 → 默认语言 → 映射里第一个非空值」。
+  title:
+    zh-CN: Portara 文档
+    en-US: Portara Docs
   basePath: /crequency/portara
   defaultLocale: zh-CN
 
