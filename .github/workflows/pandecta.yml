@@ -41,6 +41,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      # 必须 checkout：签名脚本是仓库里的文件，没有工作区就找不到它
+      - uses: actions/checkout@v4
+
       - name: Check required secrets
         env:
           URL: ${{ secrets.PANDECTA_WEBHOOK_URL }}
