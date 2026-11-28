@@ -12,7 +12,15 @@ site:
 theme:
   name: pandecta-default
   options:
-    accentColor: "#2f6f4e"
+    # 全站强调色由首页海报（docs/index.md 的 banner）提取主色生成。
+    #
+    # 这里**不写** theme.options.banner：平台在缺省时会回退到首页 frontmatter 的 banner，
+    # 所以取色仍然来自 /img/pandecta-hero.svg；而一旦写上，它还会被当成
+    # 「全站默认页头图」，让其余 15 页都多出一张海报 —— 那不是想要的。
+    #
+    # Pandecta 0.8 起支持 auto / banner / '#RRGGBB' 三种写法；用 banner 是明确要求
+    # 「必须从海报取色」，取不到时平台会记警告并回退。
+    accentColor: banner
     showBreadcrumbs: true
     showToc: true
     codeCollapseLines: 60
