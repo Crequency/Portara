@@ -2,8 +2,7 @@
 title: Portara 文档
 description: 企业级 AI API 网关：单一 OpenAI 兼容入口、渠道路由、余额用量适配、计费与审计。
 order: 1
-banner: /img/banner.svg
-bannerTitle: Portara
+banner: /img/pandecta-hero.svg
 ---
 
 # Portara 文档

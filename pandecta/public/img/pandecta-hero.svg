@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="400" viewBox="0 0 1600 400" role="img" aria-labelledby="pandecta-hero-title pandecta-hero-desc">
+  <!--
+    Pandecta 文档中心首页海报（专用于 docs.nimatattic.com/crequency/portara）。
+    
+    与仓库里给 README 用的 docs/assets/banner.svg 的区别：
+      1. 没有任何圆角 —— 所有铺底矩形都不带 rx/ry，页头按直角铺满；
+      2. 画布更宽（1600×400），适合文档站页头的横向比例；
+      3. 只保留品牌信息，不再叠加页面标题（标题由正文 h1 负责，避免重复）。
+    纯矢量、无外链、无位图、无脚本。
+  -->
+  <title id="pandecta-hero-title">Portara — Enterprise-grade AI API Gateway</title>
+  <desc id="pandecta-hero-desc">Dark rectangular banner: the Portara gate mark on the left, the PORTARA wordmark and a usage heatmap motif on the right.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0a0f1e"/>
+      <stop offset="0.55" stop-color="#101829"/>
+      <stop offset="1" stop-color="#16203a"/>
+    </linearGradient>
+    <linearGradient id="brand" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5b8cff"/>
+      <stop offset="1" stop-color="#9a6bff"/>
+    </linearGradient>
+    <linearGradient id="wordmark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#c3cef1"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.22" cy="0.38" r="0.62">
+      <stop offset="0" stop-color="#5b8cff" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#5b8cff" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#8fa6ff" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+    <pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.6" fill="#7f93ff" fill-opacity="0.34"/>
+    </pattern>
+  </defs>
+
+  <!-- 铺底：直角矩形，无 rx/ry -->
+  <rect width="1600" height="400" fill="url(#bg)"/>
+  <rect width="1600" height="400" fill="url(#glow)"/>
+  <rect width="1600" height="400" fill="url(#grid)"/>
+
+  <!-- 右侧点阵：用量热力图的抽象，越靠右越密 -->
+  <rect x="980" y="40" width="580" height="320" fill="url(#dots)"/>
+  <g opacity="0.5">
+    <rect x="1140" y="96" width="16" height="16" fill="#5b8cff" fill-opacity="0.16"/>
+    <rect x="1176" y="96" width="16" height="16" fill="#5b8cff" fill-opacity="0.22"/>
+    <rect x="1212" y="96" width="16" height="16" fill="#5b8cff" fill-opacity="0.30"/>
+    <rect x="1248" y="96" width="16" height="16" fill="#8f6bff" fill-opacity="0.34"/>
+    <rect x="1140" y="132" width="16" height="16" fill="#5b8cff" fill-opacity="0.22"/>
+    <rect x="1176" y="132" width="16" height="16" fill="#8f6bff" fill-opacity="0.30"/>
+    <rect x="1212" y="132" width="16" height="16" fill="#8f6bff" fill-opacity="0.40"/>
+    <rect x="1248" y="132" width="16" height="16" fill="#9a6bff" fill-opacity="0.46"/>
+    <rect x="1176" y="168" width="16" height="16" fill="#5b8cff" fill-opacity="0.18"/>
+    <rect x="1212" y="168" width="16" height="16" fill="#8f6bff" fill-opacity="0.26"/>
+    <rect x="1248" y="168" width="16" height="16" fill="#9a6bff" fill-opacity="0.32"/>
+  </g>
+
+  <!-- 门形标记：拱门轮廓，直角收边 -->
+  <g transform="translate(120 118)">
+    <path d="M0 164 V74 A52 52 0 0 1 104 74 V164" fill="none" stroke="url(#brand)" stroke-width="26"/>
+    <path d="M0 164 V74 A52 52 0 0 1 104 74 V164" fill="none" stroke="#ffffff" stroke-opacity="0.10" stroke-width="6"/>
+  </g>
+
+  <!-- 字标与副标题 -->
+  <text x="272" y="176" fill="url(#wordmark)" font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="96" font-weight="800" letter-spacing="6">PORTARA</text>
+  <rect x="276" y="200" width="96" height="5" fill="url(#brand)"/>
+  <text x="276" y="246" fill="#9aa8c8" font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="26" font-weight="500" letter-spacing="0.5">Enterprise-grade AI API Gateway</text>
+  <text x="276" y="286" fill="#6d7b9c" font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="19" font-weight="400" letter-spacing="0.3">单一 OpenAI 兼容入口 · 渠道路由 · 余额用量适配 · 计费与审计</text>
+
+  <!-- 底部品牌细线 -->
+  <rect x="0" y="396" width="1600" height="4" fill="url(#brand)"/>
+</svg>
