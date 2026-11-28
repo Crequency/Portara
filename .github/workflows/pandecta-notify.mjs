@@ -20,12 +20,18 @@ if (!url || !secret) {
   process.exit(1)
 }
 
-// 载荷尽量小且稳定：平台只需要知道「哪个仓库的哪次提交」
+/*
+ * 载荷字段以平台的 webhookPayloadSchema 为准（apps/server/src/services/webhook.ts）：
+ *   event / commit / commitSha / after / ref / branch / siteId
+ * 注意提交号字段叫 commit（不是 sha），且必须是 7-64 位十六进制；
+ * 平台会用 it 去解析构建目标，缺了它直接 400。
+ *
+ * 其它字段（仓库名、触发人）平台不认，只在本地日志里用，不放进载荷。
+ */
 const body = JSON.stringify({
-  repository: process.env.REPO ?? '',
-  ref: process.env.REF ?? '',
-  sha: process.env.SHA ?? '',
-  actor: process.env.ACTOR ?? ''
+  event: 'push',
+  commit: process.env.SHA ?? '',
+  ref: process.env.REF ?? ''
 })
 
 const timestamp = String(Math.floor(Date.now() / 1000))
