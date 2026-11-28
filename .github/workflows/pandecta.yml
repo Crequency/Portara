@@ -24,7 +24,9 @@ on:
     # 只有文档站内容或这个 workflow 自身变了才触发 —— 改代码不该让文档重建
     paths:
       - "pandecta/**"
+      # 通知脚本本身改了也要能自测，所以两个文件都列进来
       - ".github/workflows/pandecta.yml"
+      - ".github/workflows/pandecta-notify.mjs"
   # 手动触发，便于验证签名与重跑
   workflow_dispatch:
 
