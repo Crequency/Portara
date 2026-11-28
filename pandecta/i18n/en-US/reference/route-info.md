@@ -1,6 +1,6 @@
 ---
 title: Route info
-description: Client-visible load-balancing state: response headers, query endpoint and privacy switches.
+description: "Client-visible load-balancing state: response headers, query endpoint and privacy switches."
 order: 12
 ---
 
