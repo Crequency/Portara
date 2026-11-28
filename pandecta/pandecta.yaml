@@ -5,9 +5,17 @@
 
 site:
   id: crequency-portara
-  title: Portara 文档
+  # 站点标题支持语言映射（Pandecta 0.8）：顶栏与页面 <title> 按当前语言取值
+  title:
+    zh-CN: Portara 文档
+    en-US: Portara Docs
   basePath: /crequency/portara
   defaultLocale: zh-CN
+
+i18n:
+  # 非默认语言的内容在 i18n/<locale>/ 下，目录结构与 docs/ 一致；
+  # 某页缺译文时回退默认语言并在页面上标注。
+  locales: [zh-CN, en-US]
 
 theme:
   name: pandecta-default
@@ -28,38 +36,70 @@ theme:
     logoText: Portara
     footerText: Portara · AGPL-3.0
 
-# nav 的 path 写完整公开路径（含 basePath）。写页面路径也可以，但统一一种更好检查。
+# nav 的 path 写**站点内页面路径**（不含 basePath）：语言与版本前缀由构建器按当前页面
+# 补全，写完整路径在旧版本会产生重复前缀的坏链。
+# title 用语言映射，按当前页面语言取值。
 nav:
-  - title: 快速开始
-    path: /crequency/portara/quickstart
-  - title: 核心概念
-    path: /crequency/portara/concepts
+  - title:
+      zh-CN: 快速开始
+      en-US: Getting started
+    path: /quickstart
+  - title:
+      zh-CN: 核心概念
+      en-US: Concepts
+    path: /concepts
     children:
-      - title: 路由与故障转移
-        path: /crequency/portara/concepts/routing
-      - title: 余额与用量适配器
-        path: /crequency/portara/concepts/usage-adapters
-  - title: 使用指南
-    path: /crequency/portara/guides
+      - title:
+          zh-CN: 路由与故障转移
+          en-US: Routing and failover
+        path: /concepts/routing
+      - title:
+          zh-CN: 余额与用量适配器
+          en-US: Balance and usage adapters
+        path: /concepts/usage-adapters
+  - title:
+      zh-CN: 使用指南
+      en-US: Guides
+    path: /guides
     children:
-      - title: API 密钥
-        path: /crequency/portara/guides/keys
-      - title: 计费
-        path: /crequency/portara/guides/billing
-      - title: 网页会话型渠道
-        path: /crequency/portara/guides/web-session
-  - title: 参考
-    path: /crequency/portara/reference
+      - title:
+          zh-CN: API 密钥
+          en-US: API keys
+        path: /guides/keys
+      - title:
+          zh-CN: 计费
+          en-US: Billing
+        path: /guides/billing
+      - title:
+          zh-CN: 网页会话型渠道
+          en-US: Web-session channels
+        path: /guides/web-session
+  - title:
+      zh-CN: 参考
+      en-US: Reference
+    path: /reference
     children:
-      - title: 数据面 API
-        path: /crequency/portara/reference/api
-      - title: 控制面 API
-        path: /crequency/portara/reference/admin-api
-      - title: 路由信息
-        path: /crequency/portara/reference/route-info
-      - title: 设置项
-        path: /crequency/portara/reference/settings
-      - title: 环境变量
-        path: /crequency/portara/reference/env
-  - title: 部署
-    path: /crequency/portara/deploy
+      - title:
+          zh-CN: 数据面 API
+          en-US: Data-plane API
+        path: /reference/api
+      - title:
+          zh-CN: 控制面 API
+          en-US: Control-plane API
+        path: /reference/admin-api
+      - title:
+          zh-CN: 路由信息
+          en-US: Route info
+        path: /reference/route-info
+      - title:
+          zh-CN: 设置项
+          en-US: Settings
+        path: /reference/settings
+      - title:
+          zh-CN: 环境变量
+          en-US: Environment variables
+        path: /reference/env
+  - title:
+      zh-CN: 部署
+      en-US: Deployment
+    path: /deploy
