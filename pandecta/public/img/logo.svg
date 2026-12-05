@@ -1,6 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 32 32" role="img" aria-label="Portara">
-  <!-- Portara 品牌标记：门形取自 web/src/logo.json（唯一事实来源），
-       透明底、纯矢量；只有图形，不含文字，可任意缩放。 -->
+  <!-- Portara 站点图标：圆角渐变底 + 白色门形标记。
+       图形取自 web/src/logo.json（唯一事实来源），与 web/public/favicon.svg 同构
+       （scripts/brand.mjs 的 brandSquareSvg：32 单位画布、rx=22%、标记占 60%）。
+       文档站 site.icon 在门户卡片、顶栏「切换文档」列表与页眉/页脚品牌位都会用到，
+       纯透明底的细线条在深浅两种页头背景下辨识度不足，故带渐变底。 -->
   <title>Portara</title>
   <defs>
     <linearGradient id="portara-gate" x1="0" y1="0" x2="1" y2="1">
@@ -8,5 +11,8 @@
       <stop offset="1" stop-color="#8f6bff"/>
     </linearGradient>
   </defs>
-  <path d="M6.5 27V13.2a9.5 9.5 0 0 1 19 0V27H6.5ZM11.3 27V13.7a4.7 4.7 0 0 1 9.4 0V27h-9.4Z" fill="url(#portara-gate)" fill-rule="evenodd"/>
+  <rect width="32" height="32" rx="7.04" fill="url(#portara-gate)"/>
+  <g transform="translate(6.4 6.4) scale(0.6)">
+    <path d="M6.5 27V13.2a9.5 9.5 0 0 1 19 0V27H6.5ZM11.3 27V13.7a4.7 4.7 0 0 1 9.4 0V27h-9.4Z" fill="#fff" fill-rule="evenodd"/>
+  </g>
 </svg>

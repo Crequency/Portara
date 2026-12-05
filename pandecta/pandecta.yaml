@@ -12,9 +12,13 @@ site:
     en-US: Portara Docs
   basePath: /crequency/portara
   defaultLocale: zh-CN
-  # 站点图标：方形、透明底、纯矢量（门形品牌标记，取自 web/src/logo.json）。
-  # 出现在门户的站点卡片与文档页顶栏「切换文档」列表的图标位；
+  # 站点图标：方形、纯矢量、**带渐变圆角底 + 白色门形标记**（取自 web/src/logo.json）。
+  # 出现在门户的站点卡片、文档页顶栏「切换文档」列表，以及页眉/页脚品牌位；
   # 写 public/ 下的路径即可，构建器会按内容指纹重命名。
+  #
+  # 为什么带底：透明底的细线条图形在这些位置的深浅背景上辨识度不足；
+  # 带底版本与站点自身 favicon（scripts/brand.mjs 生成的 brandSquareSvg）同构，
+  # 两处不各写一份。改图形请改 web/src/logo.json，再同步本文件与 favicon。
   icon: /img/logo.svg
 
 i18n:
