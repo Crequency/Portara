@@ -63,8 +63,8 @@ const form = reactive({
   usageAdapter: '',
   /** 用量接口的地址覆盖（适配器的接口不在 Base URL 下时才用） */
   usageUrl: '',
-  /** 耗尽判定依据：balance（余额优先）| quota（用量限额优先） */
-  limitPriority: 'balance' as 'balance' | 'quota',
+  /** 耗尽判定依据：balance（余额优先）| quota（用量限额优先）| plan（套餐优先） */
+  limitPriority: 'balance' as 'balance' | 'quota' | 'plan',
   /** 只暴露映射模型：未映射的模型名不出现在 /models、也不受理 */
   hideUnmappedModels: false,
   status: 'active' as 'active' | 'disabled',
@@ -649,7 +649,8 @@ onMounted(async () => {
                   v-model="form.limitPriority"
                   :options="[
                     { value: 'balance', label: t('usage.limitPriorityBalance') },
-                    { value: 'quota', label: t('usage.limitPriorityQuota') }
+                    { value: 'quota', label: t('usage.limitPriorityQuota') },
+                    { value: 'plan', label: t('usage.limitPriorityPlan') }
                   ]"
                 />
                 <span class="hint">{{ t('usage.limitPriorityHint') }}</span>

@@ -112,8 +112,9 @@ export async function pickAccounts(
     /**
      * 是否跳过「任意用量窗口已打满」的账户（设置项 `skipExhaustedWindows`）。
      *
-     * 与 `quota_exhausted` 的区别：后者按渠道的 `limit_priority` 口径判定，
-     * 这里只看硬事实 —— 有窗口打满就先别用它，继续打只会换回 429/402。
+     * 与 `quota_exhausted` 的区别：后者按渠道的 `limit_priority` 口径判定
+     * （balance / quota / plan），这里只看硬事实 —— 有窗口打满就先别用它，
+     * 继续打只会换回 429/402。
      */
     skipExhaustedWindows?: boolean
   } = {}

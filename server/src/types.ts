@@ -71,8 +71,8 @@ export interface ChannelRow {
   usage_adapter: string
   /** 余额接口的 base 覆盖；'' = 用 adapter 默认 */
   usage_url: string
-  /** 耗尽判定的依据：balance（余额优先）| quota（用量限额优先） */
-  limit_priority: 'balance' | 'quota'
+  /** 耗尽判定的依据：balance（余额优先）| quota（用量限额优先）| plan（套餐优先） */
+  limit_priority: 'balance' | 'quota' | 'plan'
   /** 只暴露映射模型：为 true 时该渠道未映射的模型既不出现在 /models，也不受理 */
   hide_unmapped_models: boolean
   /** 渠道级并发上限：0 = 不限制；>0 时同时在途的上游请求不超过它 */
