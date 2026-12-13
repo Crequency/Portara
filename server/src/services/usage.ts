@@ -209,8 +209,15 @@ export function aggregateAccountSnapshots(accounts: UsageAccountSnapshot[]): {
   }
 }
 
-/** 耗尽判定的依据（渠道级配置） */
-export type LimitPriority = 'balance' | 'quota'
+/**
+ * 耗尽判定的依据（渠道级配置）
+ *
+ *   `balance` —— 钱包余额优先（默认，改造前行为）：钱见底才算耗尽
+ *   `quota`   —— 用量窗口优先：任一窗口打满就换号，即使还有余额
+ *   `plan`    —— **套餐优先**：套餐额度与钱包是同一张账单的两个资金来源，
+ *                先用套餐、套餐用尽才花余额，所以**负余额不构成不可用**
+ */
+export type LimitPriority = 'balance' | 'quota' | 'plan'
 
 /**
  * 该账户是否已经"用不了"。
@@ -237,8 +244,42 @@ export function isAccountExhausted(
       ? s.windows.some((w) => w.exceeded === true || (w.total > 0 && w.used / w.total >= 0.95))
       : null
 
+  if (basis === 'plan') return planFirstExhausted(s)
   if (basis === 'quota') return byQuota ?? byBalance ?? false
   return byBalance ?? byQuota ?? false
+}
+
+/**
+ * 「套餐 + 钱包」两条资金来源的可用性（`limit_priority = 'plan'`）。
+ *
+ * Plan 类订阅（coding plan）的计费顺序是**先用套餐额度、用尽后才扣钱包余额**，
+ * 两者是同一张账单的两个来源。所以「账户不可用」的判据必须是
+ * **两个来源都见底**，而不是钱包见底 —— 否则一个还剩 90% 套餐额度的账户
+ * 会因为钱包欠了几分钱被排除在路由之外（实测踩到：套餐窗口只用了 7%，
+ * 却因余额为负反复被判 `quota_exhausted`，套餐额度长期用不满）。
+ *
+ * 「套餐打满」沿用 `hasExhaustedWindow` 的口径（上游明确 exceeded 或 used >= total，
+ * 且排除 inferred 窗口）—— 还剩额度就说明上游允许继续发，真正的上限交给 402/429 裁决。
+ * 这里**刻意不用** `byQuota` 的 95% 软阈值：套餐优先的目的就是把额度用满。
+ *
+ * 某一维没有数据时退回另一维；两维都没有数据时保守判「可用」
+ * （宁可多一次上游往返，也不要误杀一个可能还有额度的账户）。
+ *
+ * 注意与设置项 `skipExhaustedWindows` 的关系：那是**独立于口径**的硬闸
+ * （`window_exhausted` + 新鲜快照即跳过）。默认开启时，套餐窗口真打满的账户
+ * 仍会被跳过；本口径解决的是「套餐还有余量时被负余额误杀」。
+ */
+function planFirstExhausted(s: UsageAccountSnapshot): boolean {
+  const planLeft = s.windows.length > 0 ? !hasExhaustedWindow(s) : null
+  const walletLeft = s.balances.length > 0 ? !s.balances.every((b) => b.remaining <= 0) : null
+
+  // 任一来源还有余量 → 可用（套餐为负余额兜底，钱包为套餐打满兜底）
+  if (planLeft === true || walletLeft === true) return false
+  // 只剩一维有数据 → 由它说了算
+  if (planLeft === null) return walletLeft === false
+  if (walletLeft === null) return planLeft === false
+  // 两维都确认见底
+  return true
 }
 
 /**

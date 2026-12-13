@@ -8,7 +8,8 @@ import {
   toIso,
   toNum,
   USAGE_ADAPTER_IDS,
-  hasExhaustedWindow
+  hasExhaustedWindow,
+  isAccountExhausted
 } from '../src/services/usage.js'
 
 // 以下夹具全部来自**真实接口实测**（2026-10-10），不是照文档编的
@@ -794,3 +795,103 @@ test('OpenDesign：未知时长退回 window-N，有 kind 时优先 kind', () =>
   })
   assert.deepEqual(parsed.windows?.map((w) => w.key), ['1h', 'monthly'])
 })
+
+// ---------------------------------------------------------------- 耗尽口径（balance / quota / plan，D-078）
+
+/**
+ * 统一夹具：一个既有余额、又有用量窗口的账户。
+ * plan 口径的四种组合都在这里派生，避免每个用例重复拼结构。
+ */
+function snapshotOf(opts: {
+  balance?: number | null
+  windows?: Array<{
+    key: string
+    used: number
+    total: number
+    remaining: number
+    exceeded?: boolean
+    inferred?: boolean
+  }>
+}) {
+  return {
+    accountId: 'a',
+    accountName: 'a',
+    adapter: 'opendesign',
+    ok: true,
+    warnings: [],
+    balances:
+      opts.balance === null || opts.balance === undefined
+        ? []
+        : [{ currency: 'USD', unit: 'currency' as const, remaining: opts.balance }],
+    windows: opts.windows ?? []
+  }
+}
+
+test('isAccountExhausted(plan)：套餐还有余量时，负余额不构成不可用（本次修复的核心）', () => {
+  const snap = snapshotOf({
+    balance: -0.003,
+    windows: [{ key: 'weekly', used: 11128, total: 150000, remaining: 138872 }]
+  })
+  assert.equal(isAccountExhausted(snap, 'plan'), false, '套餐剩 92% 却因负余额被判死，就是这次的 bug')
+
+  // 同一份快照在旧口径下确实会被判死 —— 说明修复点就在口径分支上
+  assert.equal(isAccountExhausted(snap, 'balance'), true)
+})
+
+test('isAccountExhausted(plan)：套餐打满但钱包还有钱 → 仍可用（回落到余额）', () => {
+  const snap = snapshotOf({
+    balance: 12.5,
+    windows: [{ key: 'weekly', used: 150000, total: 150000, remaining: 0 }]
+  })
+  assert.equal(isAccountExhausted(snap, 'plan'), false)
+  // quota 口径不认钱包兜底 —— 两者语义差异要钉住
+  assert.equal(isAccountExhausted(snap, 'quota'), true)
+})
+
+test('isAccountExhausted(plan)：套餐打满且钱包见底 → 不可用', () => {
+  const snap = snapshotOf({
+    balance: -0.0032,
+    windows: [{ key: 'weekly', used: 150000, total: 150000, remaining: 0, exceeded: true }]
+  })
+  assert.equal(isAccountExhausted(snap, 'plan'), true)
+})
+
+test('isAccountExhausted(plan)：只有钱包（无套餐窗口）时，退回余额判定', () => {
+  assert.equal(isAccountExhausted(snapshotOf({ balance: -1 }), 'plan'), true)
+  assert.equal(isAccountExhausted(snapshotOf({ balance: 1 }), 'plan'), false)
+})
+
+test('isAccountExhausted(plan)：只有套餐（无余额数据）时，由窗口说了算', () => {
+  const roomy = snapshotOf({ windows: [{ key: 'weekly', used: 1, total: 100, remaining: 99 }] })
+  const full = snapshotOf({ windows: [{ key: 'weekly', used: 100, total: 100, remaining: 0 }] })
+  assert.equal(isAccountExhausted(roomy, 'plan'), false)
+  assert.equal(isAccountExhausted(full, 'plan'), true)
+})
+
+test('isAccountExhausted(plan)：两维都没有数据 → 保守判可用（不误杀）', () => {
+  assert.equal(isAccountExhausted(snapshotOf({}), 'plan'), false)
+})
+
+test('isAccountExhausted(plan)：95%~100% 之间不算打满（套餐优先要把额度用满）', () => {
+  const nearFull = snapshotOf({
+    balance: 0,
+    windows: [{ key: 'weekly', used: 96, total: 100, remaining: 4 }]
+  })
+  // quota 口径在 95% 就换号，plan 口径继续用到真打满
+  assert.equal(isAccountExhausted(nearFull, 'quota'), true)
+  assert.equal(isAccountExhausted(nearFull, 'plan'), false)
+})
+
+test('isAccountExhausted(balance/quota)：默认口径行为不变（回归）', () => {
+  const negativeWallet = snapshotOf({
+    balance: -1,
+    windows: [{ key: 'weekly', used: 1, total: 100, remaining: 99 }]
+  })
+  // balance：钱见底就判死
+  assert.equal(isAccountExhausted(negativeWallet, 'balance'), true)
+  // quota：窗口没满就放行
+  assert.equal(isAccountExhausted(negativeWallet, 'quota'), false)
+  // 不传参数 = balance（默认值不能悄悄变成 plan）
+  assert.equal(isAccountExhausted(negativeWallet), true)
+})
+

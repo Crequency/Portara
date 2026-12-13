@@ -259,8 +259,8 @@ const channelShape = {
   usageAdapter: z.string().max(64),
   /** 余额接口 base 覆盖；'' = 用 adapter 默认 */
   usageUrl: z.string().max(500),
-  /** 耗尽判定依据：balance（余额优先）| quota（用量限额优先） */
-  limitPriority: z.enum(['balance', 'quota']),
+  /** 耗尽判定依据：balance（余额优先）| quota（用量限额优先）| plan（套餐优先） */
+  limitPriority: z.enum(['balance', 'quota', 'plan']),
   /** 渠道并发上限：0 = 不限制（默认），>0 = 同时在途的上游请求上限 */
   maxConcurrency: z.coerce.number().int().min(0).max(100000),
   /** 只暴露映射模型：未映射的模型名不出现也不受理 */
