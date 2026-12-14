@@ -212,21 +212,116 @@ const modelRows = computed(() => {
 
 const headerEntries = computed(() => Object.entries(channel.value?.extraHeaders ?? {}))
 
-/** 余额快照：只在渠道配了适配器时才请求 */
+/** 余额快照（渠道聚合）：顶部统计、窗口、账期/套餐与 warnings 用它 */
 const usage = ref<UsageSnapshot | null>(null)
 const usageLoading = ref(false)
 
+/**
+ * 逐账户用量状态。
+ *
+ * 顺序**恒等于账户列表顺序**（服务端已按 priority / name / created_at 排好）：
+ * 每个账户各自请求、各自加载，谁先回来只决定谁先填充，**不改变位置** ——
+ * 否则卡片会随网络快慢跳来跳去，"刚才那个号在哪"都找不到。
+ */
+interface AccountUsageState {
+  id: string
+  name: string
+  snapshot: UsageAccountSnapshot | null
+  loading: boolean
+  error: string
+}
+const accountUsage = ref<AccountUsageState[]>([])
+
+/** 按账户列表对齐 accountUsage；已取到的快照原地保留，不重排 */
+function syncAccountUsage(): void {
+  const accounts = channel.value?.accounts ?? []
+  const prev = new Map(accountUsage.value.map((s) => [s.id, s]))
+  accountUsage.value = accounts.map((a) => {
+    const old = prev.get(a.id)
+    return {
+      id: a.id,
+      name: a.name,
+      snapshot: old?.snapshot ?? null,
+      loading: old?.loading ?? false,
+      error: old?.error ?? ''
+    }
+  })
+}
+
+/** 用渠道聚合快照填逐账户行；返回是否每个账户都被覆盖到 */
+function applyAggregateToRows(rows: AccountUsageState[]): boolean {
+  const snap = usage.value
+  if (!snap) return false
+  const byId = new Map(snap.accounts.map((a) => [a.accountId, a]))
+  let covered = 0
+  for (const row of rows) {
+    const hit = byId.get(row.id)
+    if (hit) {
+      row.snapshot = hit
+      covered += 1
+    }
+  }
+  return covered === rows.length
+}
+
+/**
+ * 取用量。
+ *
+ * **手动刷新（force）**：先逐账户并行真刷新，每张卡各自回填（某个账户慢/失败只影响它自己），
+ * 再取渠道聚合 —— 聚合带 `reuseAccounts=1` 复用刚拿到的逐账户结果，不会把每个账户再打一遍上游。
+ *
+ * **首次加载（非 force）**：先取聚合（多半命中渠道缓存），能覆盖就把逐账户直接填上，
+ * 避免只是为了渲染卡片又去打 8 次上游；覆盖不全才逐账户补齐。
+ *
+ * 两种路径下 `accountUsage` 的**顺序都不变**（恒等于账户列表顺序）。
+ */
 async function loadUsage(force = false): Promise<void> {
   const ch = channel.value
   if (!ch?.usageAdapter) return
+  syncAccountUsage()
+  const rows = accountUsage.value.slice()
+  for (const row of rows) {
+    row.loading = true
+    row.error = ''
+  }
   usageLoading.value = true
-  try {
-    usage.value = await api.get<UsageSnapshot>(
-      '/api/channels/' + ch.id + '/usage' + (force ? '?refresh=1' : '')
+
+  const fetchAggregate = async (): Promise<void> => {
+    try {
+      usage.value = await api.get<UsageSnapshot>(
+        '/api/channels/' + ch.id + '/usage' + (force ? '?refresh=1&reuseAccounts=1' : '')
+      )
+    } catch {
+      usage.value = null
+    }
+  }
+  const fetchAccounts = async (): Promise<void> => {
+    await Promise.all(
+      rows.map(async (row) => {
+        try {
+          row.snapshot = await api.get<UsageAccountSnapshot>(
+            '/api/channels/' + ch.id + '/accounts/' + row.id + '/usage' +
+              (force ? '?refresh=1' : '')
+          )
+        } catch (err) {
+          row.error = err instanceof Error ? err.message : String(err)
+        } finally {
+          row.loading = false
+        }
+      })
     )
-  } catch {
-    usage.value = null
+  }
+
+  try {
+    if (force) {
+      await fetchAccounts()
+      await fetchAggregate()
+    } else {
+      await fetchAggregate()
+      if (!applyAggregateToRows(rows)) await fetchAccounts()
+    }
   } finally {
+    for (const row of rows) row.loading = false
     usageLoading.value = false
   }
 }
@@ -1270,14 +1365,26 @@ onBeforeUnmount(() => document.removeEventListener('click', onAcctDelegatedClick
           </div>
 
           <!-- 逐账户：上面是聚合值，这里是每个号各自的余额与限额 -->
-          <div v-if="usage.accounts.length > 1" class="detail-acct-usage">
+          <!--
+            逐账户：顺序恒等于账户列表顺序，每张卡各自加载。
+            某个账户慢或失败只影响它自己那一格，不再让整块内容等最慢的那个；
+            谁先回来只决定谁先填充，位置不变。
+          -->
+          <div v-if="accountUsage.length > 1" class="detail-acct-usage">
             <div class="dim" style="font-size: 12px; margin-bottom: 10px">
               {{ t('usage.byAccount') }}
             </div>
             <!-- 小卡片：宽屏并排、窄屏堆叠；信息一条不少 -->
             <div class="acct-card-grid">
-              <div v-for="a in usage.accounts" :key="a.accountId" class="acct-card">
-                <AccountUsage :account="a" show-name />
+              <div v-for="row in accountUsage" :key="row.id" class="acct-card">
+                <div v-if="row.loading && !row.snapshot" class="loading">
+                  {{ t('usage.accountLoading') }}
+                </div>
+                <AccountUsage v-else-if="row.snapshot" :account="row.snapshot" show-name />
+                <div v-else class="alert" style="margin: 0">
+                  <b>{{ t('usage.accountLoadFailed') }}</b>
+                  <span v-if="row.error" class="dim"> · {{ row.error }}</span>
+                </div>
               </div>
             </div>
           </div>

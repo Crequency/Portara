@@ -977,6 +977,8 @@ export const ja = {
     fetchedAt: '取得日時',
     noAdapter: '残高アダプター未設定',
     byAccount: 'アカウント別',
+    accountLoading: 'このアカウントを読み込み中…',
+    accountLoadFailed: 'このアカウントの取得に失敗しました',
     accountCount: '{n} 個のアカウント',
     aggregate: '集計',
     limitPriority: '枯渇判定',

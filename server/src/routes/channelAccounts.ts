@@ -26,7 +26,11 @@ import { recordAudit } from '../services/audit.js'
 import { resolveQueryTimeZone } from './logs.js'
 import { tryDecryptKey } from '../services/channels.js'
 import { getUsageAdapter } from '../services/usage.js'
-import { getUsageSnapshot, invalidateUsageCache } from '../services/usageFetch.js'
+import {
+  getAccountSnapshot,
+  getUsageSnapshot,
+  invalidateUsageCache
+} from '../services/usageFetch.js'
 import {
   clearWebSession,
   cookieNamesOf,
@@ -400,6 +404,20 @@ channelAccountRoutes.post('/:id/accounts/:aid/web-session', requireAdmin, async 
     snapshot,
     usage: snapshot
   })
+})
+
+/**
+ * 单个账户的余额 / 用量快照（管理面，仅管理员）。
+ *
+ * 逐账户刷新用：一个账户慢或失败只影响它自己那一张卡，不再拖住整条渠道。
+ * `?refresh=1` 是真刷新（绕过缓存、等锁释放后自己打上游）。
+ */
+channelAccountRoutes.get('/:id/accounts/:aid/usage', requireAdmin, async (c) => {
+  const channelId = uuid.parse(c.req.param('id'))
+  const accountId = uuid.parse(c.req.param('aid'))
+  const force = c.req.query('refresh') === '1'
+  const snapshot = await getAccountSnapshot(channelId, accountId, { force })
+  return c.json(snapshot)
 })
 
 /** 清除网页会话（Cookie 失效后的常规操作，同样留审计） */

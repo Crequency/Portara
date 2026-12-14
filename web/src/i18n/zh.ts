@@ -993,6 +993,8 @@ export const zh = {
     fetchedAt: '获取于',
     noAdapter: '未配置余额适配器',
     byAccount: '按账户',
+    accountLoading: '正在加载该账户…',
+    accountLoadFailed: '该账户取数失败',
     accountCount: '{n} 个账户',
     aggregate: '聚合',
     limitPriority: '耗尽判定',

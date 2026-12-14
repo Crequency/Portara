@@ -978,6 +978,8 @@ export const es = {
     fetchedAt: 'Obtenido el',
     noAdapter: 'Sin adaptador de saldo configurado',
     byAccount: 'Por cuenta',
+    accountLoading: 'Cargando esta cuenta…',
+    accountLoadFailed: 'No se pudo cargar esta cuenta',
     accountCount: '{n} cuentas',
     aggregate: 'Agregado',
     limitPriority: 'Criterio de agotamiento',
