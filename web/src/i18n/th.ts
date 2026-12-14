@@ -996,6 +996,8 @@ export const th = {
     fetchedAt: 'ดึงเมื่อ',
     noAdapter: 'ยังไม่ได้ตั้งค่าอะแดปเตอร์ยอดคงเหลือ',
     byAccount: 'ตามบัญชี',
+    accountLoading: 'กำลังโหลดบัญชีนี้…',
+    accountLoadFailed: 'โหลดบัญชีนี้ไม่สำเร็จ',
     accountCount: '{n} บัญชี',
     aggregate: 'รวม',
     limitPriority: 'เกณฑ์ตัดสินการหมด',

@@ -609,7 +609,12 @@ channelRoutes.get('/:id/reveal', requireAdmin, async (c) => {
 channelRoutes.get('/:id/usage', requireAdmin, async (c) => {
   const id = uuidSchema.parse(c.req.param('id'))
   const force = c.req.query('refresh') === '1'
-  const snapshot = await getUsageSnapshot(id, { force })
+  /*
+   * reuseAccounts=1：复用 60s 内的逐账户结果。
+   * 面板的刷新流程是「并行刷每个账户 → 再取聚合」，带上它就不会把每个账户再打一遍上游。
+   */
+  const reuseAccounts = c.req.query('reuseAccounts') === '1'
+  const snapshot = await getUsageSnapshot(id, { force, reuseAccounts })
   return c.json(snapshot)
 })
 

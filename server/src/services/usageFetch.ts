@@ -11,6 +11,7 @@
 import { one, query } from '../db.js'
 import { redis } from '../redis.js'
 import {
+  getAccount,
   listAccounts,
   setAccountQuotaExhausted,
   setAccountWindowExhausted,
@@ -22,6 +23,7 @@ import { upstreamFetch } from './proxyAgent.js'
 import { getProxyTarget } from './proxies.js'
 import { getSetting } from './settings.js'
 import { isRetriableUsageStatus, runWithRetry } from './retry.js'
+import { canServeStale, shouldUseCache } from './usageRefreshPolicy.js'
 import {
   loadWebSession,
   loadWebSnapshot,
@@ -48,6 +50,80 @@ const RAW_LIMIT = 256 * 1024
 
 function cacheKey(channelId: string): string {
   return CACHE_PREFIX + channelId
+}
+
+/** 逐账户快照缓存：供「逐账户刷新」之间与渠道聚合复用，避免同一次刷新重复打上游 */
+const ACCOUNT_CACHE_PREFIX = 'portara:usage:acct:'
+/**
+ * 逐账户结果的可复用窗口（毫秒）。
+ *
+ * 比渠道缓存（默认 300s）短得多 —— 它的作用只是让「刚刷过的那个账户」
+ * 在随后的聚合请求里被直接复用，而不是拿去当长期缓存。
+ */
+const ACCOUNT_REUSE_MS = 60_000
+
+function accountCacheKey(channelId: string, accountId: string): string {
+  return ACCOUNT_CACHE_PREFIX + channelId + ':' + accountId
+}
+
+async function readAccountCache(
+  channelId: string,
+  accountId: string
+): Promise<{ snapshot: UsageAccountSnapshot; at: number } | null> {
+  try {
+    const raw = await redis.get(accountCacheKey(channelId, accountId))
+    if (!raw) return null
+    return JSON.parse(raw) as { snapshot: UsageAccountSnapshot; at: number }
+  } catch {
+    return null
+  }
+}
+
+async function writeAccountCache(
+  channelId: string,
+  accountId: string,
+  snapshot: UsageAccountSnapshot
+): Promise<void> {
+  try {
+    await redis.set(
+      accountCacheKey(channelId, accountId),
+      JSON.stringify({ snapshot, at: Date.now() }),
+      'EX',
+      120
+    )
+  } catch {
+    /* 逐账户缓存是优化，不是事实源；写不进去不影响正确性 */
+  }
+}
+
+/**
+ * 同一渠道「正在刷新」的 Promise。
+ *
+ * 面板首次加载 + 逐账户刷新 + 用户连点会同时发起多次请求。若各打一遍上游，
+ * 既慢又容易撞上游限频；合并成一次之后，**所有调用方拿到的都是这一次的新鲜结果**。
+ * 这与「拿不到锁就返回缓存」有本质区别 —— 后者正是手动刷新点了没反应的原因。
+ */
+const inflight = new Map<string, Promise<UsageSnapshot>>()
+
+/**
+ * 抢渠道刷新锁。
+ *
+ * 被别的请求占着时**等它释放**（force 最多等 20s），而不是回落到缓存：
+ * 手动刷新必须是真刷新，宁可慢几秒，也不能拿旧快照糊弄调用方。
+ *
+ * @returns 是否真的拿到了锁（没拿到时调用方**不得**删锁，否则会误删别人的）
+ */
+async function acquireRefreshLock(lockKey: string, waitMs: number): Promise<boolean> {
+  const deadline = Date.now() + waitMs
+  for (;;) {
+    try {
+      if ((await redis.set(lockKey, '1', 'EX', 30, 'NX')) === 'OK') return true
+    } catch {
+      return true // Redis 异常时不阻塞功能
+    }
+    if (Date.now() >= deadline) return false
+    await new Promise((r) => setTimeout(r, 120))
+  }
 }
 
 async function readCache(channelId: string): Promise<UsageSnapshot | null> {
@@ -99,11 +175,16 @@ function errorSnapshot(
 /**
  * 取某个渠道的余额快照。
  *
- * `force` 表示绕过缓存（调用方负责做权限与限频判断）。
+ * `force` = **真刷新**：绕过缓存，且**永不回落到缓存**。
+ * 锁被别的刷新占着时会等它释放（最多 20s）再自己打上游 ——
+ * 曾经这里拿不到锁就直接返回缓存，导致手动刷新在并发/自动刷新期间"点了等于没点"。
+ *
+ * `reuseAccounts` = 逐账户刷新之后做聚合时，复用刚拿到的逐账户结果（60s 内），
+ * 避免同一次刷新把每个账户再打一遍。
  */
 export async function getUsageSnapshot(
   channelId: string,
-  opts: { force?: boolean } = {}
+  opts: { force?: boolean; reuseAccounts?: boolean } = {}
 ): Promise<UsageSnapshot> {
   const ch = await one<ChannelRow>('select * from channels where id = $1', [channelId])
   if (!ch) throw new Error('channel_not_found')
@@ -114,56 +195,118 @@ export async function getUsageSnapshot(
   }
 
   const ttl = await getSetting('usageCacheTtlSec')
-  /*
-   * 幂等重试次数：在这里读一次往下传，不在 callEndpoint 里反复查库。
-   * 单次刷新内所有端点共享同一份设置，行为才可预期。
-   */
-  const retries = await getSetting('usageMaxRetries')
 
-  // 非强制刷新：命中缓存直接返回
-  if (!opts.force) {
+  /*
+   * 只有非强制刷新才允许回缓存。
+   * force（手动刷新）连缓存都不读 —— 读了就有可能被顺手返回，那正是"刷了没反应"的来源。
+   */
+  if (shouldUseCache(opts.force === true, true)) {
     const hit = await readCache(ch.id)
     if (hit) return { ...hit, cached: true }
   }
 
-  // 防击穿：同一渠道同时只允许一个刷新去打上游，其余等一会儿读缓存
-  const lockKey = LOCK_PREFIX + ch.id
-  let gotLock = true
-  try {
-    const ok = await redis.set(lockKey, '1', 'EX', 30, 'NX')
-    gotLock = ok === 'OK'
-  } catch {
-    gotLock = true // Redis 异常时不阻塞功能
-  }
-  if (!gotLock) {
-    for (let i = 0; i < 20; i++) {
-      await new Promise((r) => setTimeout(r, 250))
-      const hit = await readCache(ch.id)
-      if (hit) return { ...hit, cached: true }
-    }
-    // 等不到就自己来（宁可多打一次，也不要一直空着）
-  }
+  // 并发刷新合并：同一渠道同一时刻只打一次上游，所有调用方共享这次的新鲜结果
+  const running = inflight.get(ch.id)
+  if (running) return running
 
-  const snapshot = await fetchSnapshot(ch, adapter, retries)
-
-  try {
-    if (snapshot.ok) {
-      await writeCache(ch.id, snapshot, ttl)
-    } else {
-      // 失败：保留旧快照并把本次错误附上，让调用方既能看到旧数据也知道它不新鲜
+  const task = (async (): Promise<UsageSnapshot> => {
+    /*
+     * 幂等重试次数：在这里读一次往下传，不在 callEndpoint 里反复查库。
+     * 单次刷新内所有端点共享同一份设置，行为才可预期。
+     */
+    const retries = await getSetting('usageMaxRetries')
+    const lockKey = LOCK_PREFIX + ch.id
+    // force 等锁最多 20s（覆盖一次慢刷新），非 force 只等 5s
+    const gotLock = await acquireRefreshLock(lockKey, opts.force ? 20_000 : 5_000)
+    try {
+      const snapshot = await fetchSnapshot(ch, adapter, retries, {
+        reuseAccounts: opts.reuseAccounts === true
+      })
+      if (snapshot.ok) {
+        await writeCache(ch.id, snapshot, ttl)
+        return snapshot
+      }
+      /*
+       * 失败：返回上一次成功的快照并标 stale，让调用方既能看到旧数据、也知道它不新鲜。
+       * 但**不把它写回缓存** —— 把旧数据写成新的缓存条目，会让随后整个 TTL 内的
+       * 读取都以为这份旧快照是最新的（这正是"刷新后还是老样子"的另一半原因）。
+       */
       const prev = await readCache(ch.id)
-      if (prev && prev.ok) {
-        const stale: UsageSnapshot = { ...prev, cached: true, stale: true, error: snapshot.error }
-        await writeCache(ch.id, stale, ttl)
-        return stale
+      if (prev && canServeStale(prev)) {
+        return { ...prev, cached: true, stale: true, error: snapshot.error }
+      }
+      return snapshot
+    } finally {
+      // 只删自己拿到的锁；没拿到锁时删掉就是误删别人的
+      if (gotLock) {
+        try {
+          await redis.del(lockKey)
+        } catch {
+          /* 锁会自己过期 */
+        }
       }
     }
+  })()
+
+  inflight.set(ch.id, task)
+  try {
+    return await task
   } finally {
-    try {
-      await redis.del(lockKey)
-    } catch {
-      /* 锁会自己过期 */
+    inflight.delete(ch.id)
+  }
+}
+
+/**
+ * 取**单个账户**的余额 / 用量快照（逐账户刷新的入口）。
+ *
+ * 与渠道级快照共用同一套适配器、代理、重试与健康标记回填，作用域缩到一个账户：
+ * 一个账户慢或失败不会再拖住其它账户的展示。`force` 同样是真刷新（不看缓存）。
+ */
+export async function getAccountSnapshot(
+  channelId: string,
+  accountId: string,
+  opts: { force?: boolean } = {}
+): Promise<UsageAccountSnapshot> {
+  const ch = await one<ChannelRow>('select * from channels where id = $1', [channelId])
+  if (!ch) throw new Error('channel_not_found')
+  const account = await getAccount(channelId, accountId)
+  if (!account) throw new Error('account_not_found')
+
+  const adapterId = account.usage_adapter || ch.usage_adapter
+  const adapter = getUsageAdapter(adapterId)
+  if (!adapter) {
+    return {
+      accountId: account.id,
+      accountName: account.name,
+      adapter: adapterId,
+      ok: false,
+      error: adapterId ? `未知的余额适配器「${adapterId}」` : '该账户与渠道都没有配置余额适配器',
+      warnings: [],
+      balances: [],
+      windows: []
     }
+  }
+
+  const now = Date.now()
+  if (!opts.force) {
+    const cached = await readAccountCache(ch.id, account.id)
+    if (cached && now - cached.at <= ACCOUNT_REUSE_MS) return cached.snapshot
+  }
+
+  const retries = await getSetting('usageMaxRetries')
+  const proxy = await getProxyTarget(ch.proxy_id)
+  const snapshot = await fetchAccountSnapshot(ch, account, proxy, retries)
+  await writeAccountCache(ch.id, account.id, snapshot)
+
+  // 与渠道级刷新同一套口径回填健康标记；失败不影响快照返回
+  if (snapshot.ok) {
+    await Promise.all([
+      setAccountQuotaExhausted(
+        account.id,
+        isAccountExhausted(snapshot, ch.limit_priority ?? 'balance')
+      ).catch(() => undefined),
+      setAccountWindowExhausted(account.id, hasExhaustedWindow(snapshot)).catch(() => undefined)
+    ])
   }
 
   return snapshot
@@ -577,14 +720,33 @@ async function fetchSnapshot(
   ch: ChannelRow,
   adapter: UsageAdapter,
   /** 幂等重试次数（首次之外），由 getUsageSnapshot 读设置后传入 */
-  retries: number
+  retries: number,
+  opts: {
+    /**
+     * 复用 60s 内的逐账户结果。
+     *
+     * 用途：面板先并行刷新每个账户（逐账户端点），刷新完再做渠道聚合。
+     * 复用这份刚拿到的结果，聚合就不会把每个账户**再打一遍**上游。
+     * 非复用路径照旧现场取数 —— 渠道级刷新本身仍然是真刷新。
+     */
+    reuseAccounts?: boolean
+  } = {}
 ): Promise<UsageSnapshot> {
   const accounts = await listAccounts(ch.id)
   if (accounts.length === 0) return errorSnapshot(ch, '该渠道没有上游账户')
 
   const proxy = await getProxyTarget(ch.proxy_id)
+  const now = Date.now()
   const parts = await Promise.all(
-    accounts.map((a) => fetchAccountSnapshot(ch, a, proxy, retries))
+    accounts.map(async (a) => {
+      if (opts.reuseAccounts) {
+        const cached = await readAccountCache(ch.id, a.id)
+        if (cached && now - cached.at <= ACCOUNT_REUSE_MS) return cached.snapshot
+      }
+      const snapshot = await fetchAccountSnapshot(ch, a, proxy, retries)
+      await writeAccountCache(ch.id, a.id, snapshot)
+      return snapshot
+    })
   )
 
   const okParts = parts.filter((p) => p.ok)

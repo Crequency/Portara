@@ -995,6 +995,8 @@ export const en = {
     fetchedAt: 'Fetched',
     noAdapter: 'No balance adapter configured',
     byAccount: 'By account',
+    accountLoading: 'Loading this account…',
+    accountLoadFailed: 'Failed to load this account',
     accountCount: '{n} accounts',
     aggregate: 'Aggregate',
     limitPriority: 'Exhaustion basis',

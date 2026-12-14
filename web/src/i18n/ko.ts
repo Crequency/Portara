@@ -997,6 +997,8 @@ export const ko = {
     fetchedAt: '가져온 시각',
     noAdapter: '잔액 어댑터가 설정되지 않음',
     byAccount: '계정별',
+    accountLoading: '이 계정을 불러오는 중…',
+    accountLoadFailed: '이 계정을 불러오지 못했습니다',
     accountCount: '계정 {n}개',
     aggregate: '집계',
     limitPriority: '소진 판정',
