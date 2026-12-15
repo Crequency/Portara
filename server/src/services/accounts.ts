@@ -239,6 +239,25 @@ export async function markAccountSuccess(accountId: string): Promise<void> {
   )
 }
 
+/**
+ * 解除「额度用尽」冷冻 —— 由用量快照的联动判定调用（D-080）。
+ *
+ * 与 `markAccountSuccess` 不同：只动 quota_cooldown_*，不碰通用 cooldown_until /
+ * 失败计数 / last_error —— 这是「上游用量数据说已经恢复」触发的，不是一次成功请求。
+ * 条件更新：只在该账户确实处于额度冷冻时写库，重复调用是幂等的。
+ */
+export async function releaseAccountQuotaCooldown(accountId: string): Promise<void> {
+  await query(
+    `update channel_accounts
+        set quota_cooldown_until = null,
+            quota_cooldown_level = 0,
+            updated_at = now()
+      where id = $1
+        and (quota_cooldown_until is not null or quota_cooldown_level > 0)`,
+    [accountId]
+  )
+}
+
 /** 标记一次失败：进冷却并累计失败次数 */
 export async function markAccountFailure(
   accountId: string,

@@ -13,6 +13,7 @@ import { redis } from '../redis.js'
 import {
   getAccount,
   listAccounts,
+  releaseAccountQuotaCooldown,
   setAccountQuotaExhausted,
   setAccountWindowExhausted,
   type AccountRow
@@ -24,6 +25,7 @@ import { getProxyTarget } from './proxies.js'
 import { getSetting } from './settings.js'
 import { isRetriableUsageStatus, runWithRetry } from './retry.js'
 import { canServeStale, shouldUseCache } from './usageRefreshPolicy.js'
+import { shouldReleaseQuotaCooldown } from './quotaCooldownPolicy.js'
 import {
   loadWebSession,
   loadWebSnapshot,
@@ -300,12 +302,13 @@ export async function getAccountSnapshot(
 
   // 与渠道级刷新同一套口径回填健康标记；失败不影响快照返回
   if (snapshot.ok) {
+    const basis = ch.limit_priority ?? 'balance'
     await Promise.all([
-      setAccountQuotaExhausted(
-        account.id,
-        isAccountExhausted(snapshot, ch.limit_priority ?? 'balance')
-      ).catch(() => undefined),
-      setAccountWindowExhausted(account.id, hasExhaustedWindow(snapshot)).catch(() => undefined)
+      setAccountQuotaExhausted(account.id, isAccountExhausted(snapshot, basis)).catch(() => undefined),
+      setAccountWindowExhausted(account.id, hasExhaustedWindow(snapshot)).catch(() => undefined),
+      shouldReleaseQuotaCooldown(snapshot, basis)
+        ? releaseAccountQuotaCooldown(account.id).catch(() => undefined)
+        : Promise.resolve()
     ])
   }
 
@@ -758,15 +761,21 @@ async function fetchSnapshot(
   //   quota_exhausted —— 按渠道口径（balance / quota）判定，驱动「耗尽轮转」
   //   window_exhausted —— **硬事实**：任意窗口打满。与口径无关，
   //                       驱动设置项 `skipExhaustedWindows`（打满就不路由）
+  const basis = ch.limit_priority ?? 'balance'
   await Promise.all(
     parts
       .filter((p) => p.ok)
       .flatMap((p) => [
-        setAccountQuotaExhausted(
-          p.accountId,
-          isAccountExhausted(p, ch.limit_priority ?? 'balance')
-        ).catch(() => undefined),
-        setAccountWindowExhausted(p.accountId, hasExhaustedWindow(p)).catch(() => undefined)
+        setAccountQuotaExhausted(p.accountId, isAccountExhausted(p, basis)).catch(() => undefined),
+        setAccountWindowExhausted(p.accountId, hasExhaustedWindow(p)).catch(() => undefined),
+        /*
+         * 联动（D-080）：用量快照显示已经恢复 → 解除此前的「额度用尽」冷冻。
+         * 否则账户续订 / 窗口重置之后，负载均衡仍会冷冻到阶梯到期（最长 3 天），
+         * 而余额用量面板早就显示有额度了。
+         */
+        shouldReleaseQuotaCooldown(p, basis)
+          ? releaseAccountQuotaCooldown(p.accountId).catch(() => undefined)
+          : Promise.resolve()
       ])
   )
 
