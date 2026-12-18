@@ -402,6 +402,8 @@ export const en = {
     vendorGeneric: 'Generic (standard OpenAI compatible)',
     vendorOpencode: 'OpenCode (requires x-opencode-session)',
     vendorHint: 'Adds x-opencode-session automatically (random value). If you set that header below, yours wins.',
+    vendorCommandcode: 'CommandCode (requires CommandCode-Session-Id)',
+    vendorCommandcodeHint: 'Adds CommandCode-Session-Id automatically (the session id; random per request when missing). If you set that header below, yours wins.',
     baseUrl: 'Base URL',
     baseUrlHint: 'Must include the version segment (e.g. /v1). Portara appends /chat/completions.',
     upstreamKey: 'Upstream API key',

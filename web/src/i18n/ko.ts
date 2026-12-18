@@ -406,6 +406,8 @@ export const ko = {
     vendorGeneric: '일반(표준 OpenAI 호환)',
     vendorOpencode: 'OpenCode(x-opencode-session 헤더 필요)',
     vendorHint: 'x-opencode-session을 자동으로 추가합니다(값은 무작위). 아래에서 이 헤더를 직접 지정하면 입력한 값이 우선합니다.',
+    vendorCommandcode: 'CommandCode(CommandCode-Session-Id 헤더 필요)',
+    vendorCommandcodeHint: 'CommandCode-Session-Id를 자동으로 추가합니다(세션 ID; 없으면 요청마다 무작위). 아래에서 이 헤더를 직접 지정하면 입력한 값이 우선합니다.',
     baseUrl: 'Base URL',
     baseUrlHint: '버전 경로(예: /v1)를 포함해야 합니다. Portara가 /chat/completions를 이어 붙입니다.',
     upstreamKey: '업스트림 API Key',

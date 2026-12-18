@@ -402,6 +402,8 @@ export const zh = {
     vendorGeneric: '通用（标准 OpenAI 兼容）',
     vendorOpencode: 'OpenCode（需 x-opencode-session 头）',
     vendorHint: '会自动补 x-opencode-session（值随机）；若你在下面自行指定该头，则以你填的为准。',
+    vendorCommandcode: 'CommandCode（需 CommandCode-Session-Id 头）',
+    vendorCommandcodeHint: '会自动补 CommandCode-Session-Id（取会话 id，缺失时每次随机）；若你在下面自行指定该头，则以你填的为准。',
     baseUrl: 'Base URL',
     baseUrlHint: '需包含版本段（如 /v1）。Portara 会拼接 /chat/completions。',
     upstreamKey: '上游 API Key',

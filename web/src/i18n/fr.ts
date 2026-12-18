@@ -407,6 +407,8 @@ export const fr = {
     vendorGeneric: 'Générique (compatible OpenAI standard)',
     vendorOpencode: 'OpenCode (en-tête x-opencode-session requis)',
     vendorHint: 'Ajoute automatiquement x-opencode-session (valeur aléatoire) ; si vous définissez cet en-tête ci-dessous, votre valeur est utilisée.',
+    vendorCommandcode: 'CommandCode (en-tête CommandCode-Session-Id requis)',
+    vendorCommandcodeHint: 'Ajoute automatiquement CommandCode-Session-Id (l’identifiant de session ; aléatoire à chaque requête s’il manque). Si vous définissez cet en-tête ci-dessous, votre valeur prime.',
     baseUrl: 'Base URL',
     baseUrlHint: 'Doit inclure le segment de version (par ex. /v1). Portara ajoute /chat/completions.',
     upstreamKey: 'Clé API amont',

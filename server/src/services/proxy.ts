@@ -203,7 +203,7 @@ export function sanitizeExtraHeaders(input: unknown): HeaderValidation {
 }
 
 /** 首批支持的厂商兼容档位 */
-export const VENDOR_PRESETS = ['generic', 'opencode-go'] as const
+export const VENDOR_PRESETS = ['generic', 'opencode-go', 'commandcode'] as const
 export type VendorPreset = (typeof VENDOR_PRESETS)[number]
 
 export function isVendorPreset(v: string): v is VendorPreset {
@@ -231,6 +231,8 @@ export interface UpstreamHeaderOptions {
   payload?: Record<string, unknown> | null
   /** 请求体的 content-encoding；非 identity 时无法安全解析 payload */
   contentEncoding?: string
+  /** 网关统一算出的会话键（与负载均衡/亲和同源）；厂商规则声明了才用 */
+  sessionId?: string
 }
 
 export interface UpstreamHeaders {
@@ -278,7 +280,8 @@ export function buildUpstreamHeaders(
     channelId: options.channelId,
     extraHeaders: extra,
     payload: options.payload,
-    contentEncoding: options.contentEncoding
+    contentEncoding: options.contentEncoding,
+    sessionId: options.sessionId
   })
   Object.assign(headers, vendor.headers)
   Object.assign(headers, extra)

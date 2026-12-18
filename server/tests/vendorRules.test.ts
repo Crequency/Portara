@@ -204,3 +204,76 @@ test('buildUpstreamHeaders：上游密钥仍然压过一切（含厂商头）', 
   })
   assert.equal(headers.authorization, 'Bearer sk-real')
 })
+
+// ------------------------------------------------------------ CommandCode（CommandCode-Session-Id）
+
+const CC_RULE = VENDOR_HEADER_RULES['commandcode']!
+
+test('commandcode 规则：头名 CommandCode-Session-Id，上限 256 printable ASCII', () => {
+  assert.ok(CC_RULE)
+  assert.equal(CC_RULE.header, 'CommandCode-Session-Id')
+  assert.equal(CC_RULE.maxLength, 256)
+  assert.ok(CC_RULE.allowedPattern.test('abc-123'), '普通 ASCII 应通过')
+  assert.ok(CC_RULE.allowedPattern.test('a b'), '空格属于 printable ASCII，文档允许')
+  assert.equal(CC_RULE.allowedPattern.test('中文'), false)
+})
+
+test('commandcode：网关会话键最优先（压过请求体与渠道固定头）', () => {
+  const plan = resolveVendorSession({
+    vendor: 'commandcode',
+    channelId: 'ch-1',
+    sessionId: 'f'.repeat(64),
+    payload: { prompt_cache_key: 'from-body' },
+    extraHeaders: { 'CommandCode-Session-Id': 'from-config' }
+  })
+  assert.equal(plan.headers['CommandCode-Session-Id'], 'f'.repeat(64))
+  assert.equal(plan.session?.source, 'gateway')
+})
+
+test('commandcode：没有网关会话键 → 请求体 prompt_cache_key', () => {
+  const plan = resolveVendorSession({
+    vendor: 'commandcode',
+    channelId: 'ch-1',
+    payload: { prompt_cache_key: 'conv-abc' }
+  })
+  assert.equal(plan.headers['CommandCode-Session-Id'], 'conv-abc')
+  assert.equal(plan.session?.source, 'body')
+})
+
+test('commandcode：没有任何会话来源 → 每次随机 UUID（散请求视作独立对话）', () => {
+  const a = resolveVendorSession({ vendor: 'commandcode', channelId: 'ch-1' })
+  const b = resolveVendorSession({ vendor: 'commandcode', channelId: 'ch-1' })
+  assert.equal(a.session?.source, 'fallback')
+  assert.match(a.headers['CommandCode-Session-Id'], /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/)
+  assert.notEqual(a.headers['CommandCode-Session-Id'], b.headers['CommandCode-Session-Id'])
+})
+
+test('commandcode：用户固定头不被随机兜底盖掉', () => {
+  const { headers } = buildUpstreamHeaders('sk-x', 'application/json', {
+    vendor: 'commandcode',
+    channelId: 'ch-1',
+    extraHeaders: { 'commandcode-session-id': 'from-config' }
+  })
+  assert.equal(headers['commandcode-session-id'], 'from-config')
+})
+
+test('buildUpstreamHeaders：commandcode + sessionId 注入正确的头', () => {
+  const { headers, session } = buildUpstreamHeaders('sk-x', 'application/json', {
+    vendor: 'commandcode',
+    channelId: 'ch-1',
+    sessionId: 'a'.repeat(64)
+  })
+  assert.equal(headers['CommandCode-Session-Id'], 'a'.repeat(64))
+  assert.equal(session?.header, 'CommandCode-Session-Id')
+})
+
+test('commandcode：会话值非法（CRLF / 超长）时网关键也不采用，退回兜底', () => {
+  const plan = resolveVendorSession({
+    vendor: 'commandcode',
+    channelId: 'ch-1',
+    sessionId: 'bad\r\nvalue'
+  })
+  assert.equal(plan.session?.source, 'fallback')
+  assert.ok(!plan.headers['CommandCode-Session-Id'].includes('\r'))
+})
+

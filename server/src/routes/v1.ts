@@ -964,7 +964,13 @@ async function handleProxy(c: Context, restPath: string, opts: ProxyOptions) {
           protocol: plan.protocol,
           channelId: channel.id,
           payload,
-          contentEncoding: c.req.header('content-encoding')
+          contentEncoding: c.req.header('content-encoding'),
+          /*
+           * 网关算好的会话键（与负载均衡/亲和同源）：
+           * 厂商规则声明 fromGatewaySession 时用它做「每会话稳定」的 id
+           * （如 CommandCode 的 CommandCode-Session-Id）。
+           */
+          sessionId: session.hash || undefined
         }
       )
 
