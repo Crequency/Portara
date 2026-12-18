@@ -11,7 +11,7 @@
  *   ③ 兜底值**稳定**（由渠道 id 派生），不是每次随机
  *   ④ 不看 User-Agent：`prompt_cache_key` 是 OpenAI 标准字段，且 UA 可随意伪造
  */
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 
 export interface VendorHeaderRule {
   /** 注入的头名 */
@@ -22,6 +22,20 @@ export interface VendorHeaderRule {
   allowedPattern: RegExp
   /** 长度上限，防止超长值塞进请求头 */
   maxLength: number
+  /**
+   * 是否优先使用网关统一算出的会话键（`session.hash`，与负载均衡/亲和同源）。
+   *
+   * 有些厂商的会话 id 要求「同一对话稳定」但客户端不一定把 id 放在请求体里
+   * （例如 DSH 用 `x-deepseek-harness-session-id` 头）。网关已经把这些来源统一哈希成
+   * `session.hash`，对这类厂商直接用它比只看 `prompt_cache_key` 覆盖更全。
+   */
+  fromGatewaySession?: boolean
+  /**
+   * 兜底值策略：
+   *   `stable`（默认）—— 由渠道 id 派生的稳定值（兼容 opencode-go 现状）
+   *   `random` —— 每次随机 UUID：没有任何会话键的散请求视作独立对话
+   */
+  fallback?: 'stable' | 'random'
 }
 
 export const VENDOR_HEADER_RULES: Record<string, VendorHeaderRule> = {
@@ -31,10 +45,23 @@ export const VENDOR_HEADER_RULES: Record<string, VendorHeaderRule> = {
     fromBodyField: 'prompt_cache_key',
     allowedPattern: /^[A-Za-z0-9._:-]+$/,
     maxLength: 128
+  },
+  /*
+   * CommandCode Provider API：/v1/chat/completions、/v1/responses、/v1/messages
+   * 自 2026-12-23 00:00 UTC 起要求每次请求带 CommandCode-Session-Id（GOAT/Pro/Max），
+   * 缺失返回 400 session_id_required。取值 1–256 printable ASCII，同一对话稳定。
+   */
+  commandcode: {
+    header: 'CommandCode-Session-Id',
+    fromBodyField: 'prompt_cache_key',
+    allowedPattern: /^[\x20-\x7E]{1,256}$/,
+    maxLength: 256,
+    fromGatewaySession: true,
+    fallback: 'random'
   }
 }
 
-export type SessionSource = 'body' | 'configured' | 'fallback'
+export type SessionSource = 'gateway' | 'body' | 'configured' | 'fallback'
 
 export interface InjectedSession {
   header: string
@@ -94,6 +121,11 @@ export function resolveVendorSession(opts: {
   payload?: Record<string, unknown> | null
   /** 请求体的 content-encoding */
   contentEncoding?: string
+  /**
+   * 网关统一算出的会话键（完整 sha256 hex）——
+   * 与负载均衡/会话亲和同源，覆盖客户端头、prompt_cache_key、上下文指纹。
+   */
+  sessionId?: string
 }): VendorSessionPlan {
   const rule = opts.vendor ? VENDOR_HEADER_RULES[opts.vendor] : undefined
   if (!rule) return { headers: {}, session: null }
@@ -102,6 +134,17 @@ export function resolveVendorSession(opts: {
   const configured = Object.entries(opts.extraHeaders ?? {}).find(
     ([k]) => k.toLowerCase() === target
   )?.[1]
+
+  // ⓪ 网关会话键（与负载均衡/亲和同源）—— 仅声明了 fromGatewaySession 的厂商使用
+  if (rule.fromGatewaySession && typeof opts.sessionId === 'string') {
+    const fromGateway = sanitizeSessionValue(opts.sessionId, rule)
+    if (fromGateway) {
+      return {
+        headers: { [rule.header]: fromGateway },
+        session: { header: rule.header, value: fromGateway, source: 'gateway' }
+      }
+    }
+  }
 
   // ① 请求体派生
   //    压缩体拿到的不是 JSON（调用方解析会失败），这里显式跳过，避免依赖解析失败这一副作用
@@ -125,8 +168,8 @@ export function resolveVendorSession(opts: {
     }
   }
 
-  // ③ 稳定兜底
-  const value = stableSession(opts.channelId ?? '')
+  // ③ 兜底：默认稳定值；声明了 random 的厂商每次随机（散请求视作独立对话）
+  const value = rule.fallback === 'random' ? randomUUID() : stableSession(opts.channelId ?? '')
   return {
     headers: { [rule.header]: value },
     session: { header: rule.header, value, source: 'fallback' }

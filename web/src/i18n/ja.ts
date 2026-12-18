@@ -406,6 +406,8 @@ export const ja = {
     vendorGeneric: '汎用（標準 OpenAI 互換）',
     vendorOpencode: 'OpenCode（x-opencode-session ヘッダーが必要）',
     vendorHint: 'x-opencode-session を自動で補います（値はランダム）。下でこのヘッダーを自分で指定した場合は、入力した値が優先されます。',
+    vendorCommandcode: 'CommandCode（CommandCode-Session-Id ヘッダーが必要）',
+    vendorCommandcodeHint: 'CommandCode-Session-Id を自動で補います（セッション ID。ない場合はリクエストごとにランダム）。下でこのヘッダーを自分で指定した場合は、入力した値が優先されます。',
     baseUrl: 'Base URL',
     baseUrlHint: 'バージョン部分（/v1 など）を含める必要があります。Portara が /chat/completions を結合します。',
     upstreamKey: '上流 API Key',

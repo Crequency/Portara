@@ -405,6 +405,8 @@ export const th = {
     vendorGeneric: 'ทั่วไป (มาตรฐาน OpenAI)',
     vendorOpencode: 'OpenCode (ต้องมี เฮดเดอร์ x-opencode-session)',
     vendorHint: 'จะเติม x-opencode-session ให้อัตโนมัติ (ค่าสุ่ม); หากคุณระบุเฮดเดอร์นี้เองด้านล่าง จะใช้ค่าที่คุณกรอก',
+    vendorCommandcode: 'CommandCode (ต้องมีเฮดเดอร์ CommandCode-Session-Id)',
+    vendorCommandcodeHint: 'จะเติม CommandCode-Session-Id ให้อัตโนมัติ (ใช้ id เซสชัน; หากไม่มีจะสุ่มต่อคำขอ) หากคุณระบุ헤ดเดอร์นี้เองด้านล่าง จะใช้ค่าที่คุณกรอก',
     baseUrl: 'Base URL',
     baseUrlHint: 'ต้องมีส่วนเวอร์ชัน (เช่น /v1) Portara จะต่อท้ายด้วย /chat/completions',
     upstreamKey: 'API Key อัปสตรีม',

@@ -53,7 +53,7 @@ export interface ChannelRow {
   provider: string
   /** 协议：首批仅 'openai' */
   protocol: string
-  /** 厂商兼容档位：'generic' | 'opencode-go' */
+  /** 厂商兼容档位：'generic' | 'opencode-go' | 'commandcode' */
   vendor: string
   base_url: string
   api_key_cipher: string

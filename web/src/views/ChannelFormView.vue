@@ -89,7 +89,8 @@ const protocolOptions = computed(() => [
 
 const vendorOptions = computed(() => [
   { value: 'generic', label: t('channels.vendorGeneric') },
-  { value: 'opencode-go', label: t('channels.vendorOpencode') }
+  { value: 'opencode-go', label: t('channels.vendorOpencode') },
+  { value: 'commandcode', label: t('channels.vendorCommandcode') }
 ])
 
 const statusOptions = computed(() => [
@@ -469,6 +470,9 @@ onMounted(async () => {
                 <PSelect v-model="form.vendor" :options="vendorOptions" />
                 <span v-if="form.vendor === 'opencode-go'" class="hint">
                   {{ t('channels.vendorHint') }}
+                </span>
+                <span v-else-if="form.vendor === 'commandcode'" class="hint">
+                  {{ t('channels.vendorCommandcodeHint') }}
                 </span>
               </div>
             </div>

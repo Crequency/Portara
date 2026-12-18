@@ -406,6 +406,8 @@ export const es = {
     vendorGeneric: 'Genérico (compatible con OpenAI estándar)',
     vendorOpencode: 'OpenCode (requiere la cabecera x-opencode-session)',
     vendorHint: 'Se añadirá automáticamente x-opencode-session (con un valor aleatorio); si especifica esa cabecera más abajo, se usará la suya.',
+    vendorCommandcode: 'CommandCode (requiere la cabecera CommandCode-Session-Id)',
+    vendorCommandcodeHint: 'Se añadirá CommandCode-Session-Id automáticamente (el id de sesión; aleatorio por petición si falta). Si especifica esa cabecera más abajo, se usa la suya.',
     baseUrl: 'Base URL',
     baseUrlHint: 'Debe incluir el segmento de versión (p. ej. /v1). Portara añadirá /chat/completions.',
     upstreamKey: 'Clave API del origen',
