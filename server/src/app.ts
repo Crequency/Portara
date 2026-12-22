@@ -6,6 +6,7 @@ import { getSettings } from './services/settings.js'
 import { ApiError, errorResponse, openaiError } from './lib/http.js'
 import { defaultMessageOf } from './lib/errorCodes.js'
 import { redis } from './redis.js'
+import { accountUsageRoutes } from './routes/accountUsage.js'
 import { auditRoutes } from './routes/audit.js'
 import { authRoutes } from './routes/auth.js'
 import { billingRoutes } from './routes/billing.js'
@@ -133,6 +134,8 @@ export function createApp(): Hono {
   app.route('/api', usageAdminRoutes) // /api/usage、/api/usage/adapters
   app.route('/api/proxies', proxyRoutes)
   app.route('/api', logRoutes) // /api/logs、/api/stats/*
+  // 渠道/账户消耗统计（requireAdmin，见路由内部）
+  app.route('/api/account-usage', accountUsageRoutes)
 
   // ---- 数据面 ----
   // 注意顺序：`/v1/usage` 必须在 `/v1` **之前**挂载。

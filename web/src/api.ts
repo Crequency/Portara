@@ -1018,3 +1018,127 @@ export interface LbLiveSnapshot {
   aliases: LbLiveAlias[]
   events: LbLiveEvent[]
 }
+
+// ------------------------------------------------------------------ 账户消耗（#79）
+
+/** 账户消耗查询实际使用的范围（服务端回报，含解析后的 tz / includeDiagnostic） */
+export interface AccountUsageRange {
+  preset: RangePreset
+  from: string
+  to: string
+  tz: string
+  includeDiagnostic: boolean
+}
+
+/** 账户消耗汇总口径；cost 仅在 costConfigured=true 时出现 */
+export interface AccountUsageTotals {
+  tokens: number
+  promptTokens: number
+  completionTokens: number
+  requests: number
+  errors: number
+  errorRate: number
+  estimated: number
+  activeDays: number
+  avgLatencyMs: number
+  cost?: number
+}
+
+export interface AccountUsageAccount {
+  accountId: string
+  accountName: string
+  accountDeleted: boolean
+  channelId: string
+  channelName: string
+  status: string | null
+  tokens: number
+  promptTokens: number
+  completionTokens: number
+  requests: number
+  errors: number
+  errorRate: number
+  estimated: number
+  activeDays: number
+  avgLatencyMs: number
+  lastUsedAt: string | null
+  /** 占本次 overview 总 tokens 的比例（0–1） */
+  share: number
+  cost?: number
+}
+
+export interface AccountUsageChannel {
+  channelId: string
+  channelName: string
+  tokens: number
+  requests: number
+  errors: number
+  accounts: number
+}
+
+/** GET /api/account-usage/overview（仅管理员） */
+export interface AccountUsageOverview {
+  range: AccountUsageRange
+  costConfigured: boolean
+  totals: AccountUsageTotals & { accountCount: number }
+  accounts: AccountUsageAccount[]
+  channels: AccountUsageChannel[]
+}
+
+export type AccountUsageMetric = 'tokens' | 'requests' | 'errors'
+
+export interface AccountUsageBucket {
+  start: string
+  label: string
+}
+
+export interface AccountUsageSeriesItem {
+  accountId: string
+  accountName: string
+  channelName: string
+  /** 长度 = buckets 长度，缺失补 0 */
+  points: number[]
+}
+
+/** GET /api/account-usage/series（对比用，1–8 个账户） */
+export interface AccountUsageSeries {
+  metric: AccountUsageMetric
+  granularity: 'hour' | 'day' | 'week' | 'halfmonth'
+  range: AccountUsageRange
+  buckets: AccountUsageBucket[]
+  series: AccountUsageSeriesItem[]
+}
+
+export interface AccountUsageDetailAccount {
+  accountId: string
+  accountName: string
+  accountDeleted: boolean
+  status: string | null
+  channelId: string | null
+  channelName: string
+  lastUsedAt: string | null
+}
+
+export interface AccountUsageByModel {
+  model: string
+  tokens: number
+  requests: number
+  errors: number
+}
+
+export interface AccountUsageByApiKey {
+  apiKeyId: string | null
+  apiKeyName: string
+  tokens: number
+  requests: number
+  errors: number
+}
+
+/** GET /api/account-usage/detail（仅管理员） */
+export interface AccountUsageDetail {
+  range: AccountUsageRange
+  costConfigured: boolean
+  account: AccountUsageDetailAccount | null
+  totals: AccountUsageTotals
+  byModel: AccountUsageByModel[]
+  byApiKey: AccountUsageByApiKey[]
+}

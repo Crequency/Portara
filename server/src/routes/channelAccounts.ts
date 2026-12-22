@@ -23,7 +23,7 @@ import {
 } from '../services/accounts.js'
 import { loadAccountActivity, accountBelongsToChannel } from '../services/accountActivity.js'
 import { recordAudit } from '../services/audit.js'
-import { resolveQueryTimeZone } from './logs.js'
+import { resolveQueryTimeZone } from '../lib/timeRange.js'
 import { tryDecryptKey } from '../services/channels.js'
 import { getUsageAdapter } from '../services/usage.js'
 import {

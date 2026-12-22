@@ -17,6 +17,7 @@ import { LOCALES, locale, setLocale, useI18n, type Locale } from './i18n'
 import { loadMeta, meta, siteName } from './meta'
 import { setThemeMode, themeMode, type ThemeMode } from './theme'
 import { toast } from './toast'
+import AccountConsumptionView from './views/AccountConsumptionView.vue'
 import BillingView from './views/BillingView.vue'
 import ChannelDetailView from './views/ChannelDetailView.vue'
 import ChannelFormView from './views/ChannelFormView.vue'
@@ -92,6 +93,8 @@ const NAV = [
   { id: 'users', icon: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21c0-3.3 3.6-5 8-5s8 1.7 8 5', adminOnly: true },
   { id: 'logs', icon: 'M5 4h14v16H5zM8 9h8M8 13h8M8 17h5', adminOnly: false },
   { id: 'usage', icon: 'M4 19V9M9 19V5M14 19v-7M19 19v-4', adminOnly: true },
+  // 账户消耗：渠道逐账户的消耗统计与对比，仅管理员
+  { id: 'consumption', icon: 'M12 3a9 9 0 1 0 9 9h-9zM15 3.5V9h5.5A9 9 0 0 0 15 3.5z', adminOnly: true },
   // 计费管理：套餐 / 费率 / 限额模板 / 用户余额，仅管理员
   { id: 'billing', icon: 'M3 7h18v10H3zM3 11h18M7 15h3', adminOnly: true },
   { id: 'proxies', icon: 'M4 7h16v10H4zM8 11a1.5 1.5 0 1 0 3 0 1.5 1.5 0 0 0-3 0M13 11h4M8 15h9', adminOnly: true },
@@ -119,6 +122,8 @@ const currentView = computed(() => {
       return LogsView
     case 'usage':
       return UsageView
+    case 'consumption':
+      return AccountConsumptionView
     case 'billing':
       return BillingView
     case 'proxies':

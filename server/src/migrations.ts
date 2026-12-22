@@ -860,5 +860,19 @@ export const migrations: { id: string; sql: string }[] = [
         on request_logs (account_id, ts desc)
         where account_id is not null;
     `
+  },
+  {
+    id: '033_request_logs_channel_account_index',
+    sql: `
+      -- 按「渠道 + 账户」聚合时间窗消耗的索引。
+      --
+      -- 背景：账户消耗视图按 (channel_id, account_id) 聚合 request_logs，
+      -- 并带 ts 范围过滤。原有 (account_id, ts) 部分索引对「全渠道」聚合帮助有限。
+      --
+      -- 只对非空 account_id 建部分索引：无账户的历史行不参与账户维度统计。
+      create index if not exists idx_request_logs_channel_account_ts
+        on request_logs (channel_id, account_id, ts desc)
+        where account_id is not null;
+    `
   }
 ]

@@ -142,6 +142,9 @@ retryable status codes move a request to the next target.
 | `POST /api/channels/{id}/accounts/{aid}/web-session` | Store a pasted web cookie and immediately probe it (`{ cookie }`) |
 | `DELETE /api/channels/{id}/accounts/{aid}/web-session` | Forget the stored web session |
 | `GET /api/channels/{id}/accounts/{aid}/activity` | Recent sessions, 24 h / 7 d totals and per-day spend for one upstream account (admin only; never returns client IP) |
+| `GET /api/account-usage/overview` | Per-account consumption overview for a time range (default last 30 days): totals, per-account rows and channel subtotals (admin only) |
+| `GET /api/account-usage/series` | Per-bucket time series for 1–8 selected accounts (`metric=tokens\|requests\|errors`), used for comparison (admin only) |
+| `GET /api/account-usage/detail` | One account's consumption detail: totals plus breakdown by model and by API key (admin only) |
 | `GET /api/billing/health` | Admin-only billing health: users without a plan, orphan keys, channels without a channel-level rate, disabled plans and zero-rate requests in the last 24 h |
 | `GET /healthz` | Liveness of the process |
 | `GET /readyz` | Readiness, including PostgreSQL and Redis |
