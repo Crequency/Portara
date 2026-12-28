@@ -310,17 +310,29 @@ function expectedWeekBuckets(fromIso, toIso, timeZone) {
   const toMonday = to - ((weekdayOf(to) + 6) % 7)
   return Math.floor((toMonday - fromMonday) / 7) + 1
 }
-/** 二维热力图的月份标签数：范围内每个「月份首次出现」记一次（365d 通常 12 或 13）。 */
+/**
+ * 二维热力图的月份标签数：范围内每个「月份首次出现」记一次，但**同一列只标一个**。
+ *
+ * 与服务端 buildHeatmapLabels 的 calendar 规则保持一致：365d 起点在月末时，
+ * 次月 1 日可能落在与首月标签同一周列（例如起点恰为周一、首月只剩 3 天），
+ * 此时次月标签被抑制，标签数会比「月份出现数」少 1 —— 断言必须按同一规则算，
+ * 否则每年月末/年末那几天会误报。
+ */
 function expectedMonthLabelCount(fromIso, toIso, timeZone) {
   const from = dayNumber(localDateParts(fromIso, timeZone))
   const to = dayNumber(localDateParts(toIso, timeZone))
+  const offset = (weekdayOf(from) + 6) % 7
   let count = 0
   let lastMonth = -1
+  let lastCol = -1
   for (let day = from; day <= to; day++) {
     const month = new Date(day * 86_400_000).getUTCMonth()
-    if (month !== lastMonth) {
+    if (month === lastMonth) continue
+    lastMonth = month
+    const col = Math.floor((day - from + offset) / 7)
+    if (col !== lastCol) {
       count++
-      lastMonth = month
+      lastCol = col
     }
   }
   return count
