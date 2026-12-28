@@ -47,9 +47,10 @@ docker run -d --name portara \
 
 ```text
 1. 读取环境变量并打印启动告警（弱密钥、默认口令等）
-2. 连接数据库并执行迁移（失败会重试，等待依赖就绪）
-3. 创建初始管理员（仅当该用户名不存在）
-4. 启动 HTTP 服务，开始接收请求
+2. 连接数据库并执行迁移（失败会重试 15 次 × 2 秒，等待依赖就绪）
+3. 等待 Redis 就绪（同样 15 × 2 秒重试；耗尽仍失败则退出，交给进程管理器重启）
+4. 创建初始管理员（仅当该用户名不存在）
+5. 启动 HTTP 服务，开始接收请求
 ```
 
 迁移是幂等的，重复启动不会重复执行。
@@ -75,6 +76,42 @@ docker run -d --name portara \
 编排系统应当用 `/readyz` 做就绪探针、`/healthz` 做存活探针 ——
 进程活着但数据库还没连上时，`/healthz` 会通过而 `/readyz` 不会。
 
+## 启动失败与恢复
+
+**现象**：重启后服务起不来（反代 502、52740 无监听），应用进程反复退出/重启。
+
+**排查顺序**：
+
+1. 看应用日志：`docker logs portara`（宿主机进程看它的标准输出或进程管理器日志）；
+2. 看依赖：`docker compose ps` 里 postgres / redis 是否 healthy；`portara-redis-1` 反复
+   `Restarting` 时看 `docker logs portara-redis-1`；
+3. 日志出现 `Bad file format reading the append only file ...`（或提示用 `redis-check-aof`）：
+   Redis AOF 文件损坏 —— 多见于断电 / 硬重启时写了一半。恢复步骤：
+
+   ```bash
+   cd <repo>
+   docker compose stop redis
+   # 先备份数据卷（可回滚）
+   mkdir -p ~/portara-redis-backup-$(date +%Y%m%d-%H%M%S)
+   docker run --rm -v portara_redisdata:/data:ro \
+     -v "$HOME/portara-redis-backup-<时间戳>":/backup redis:7-alpine \
+     sh -c 'cp -a /data/. /backup/'
+   docker run --rm -i -v portara_redisdata:/data redis:7-alpine \
+     sh -c 'echo y | redis-check-aof --fix /data/appendonlydir/appendonly.aof.manifest'
+   docker compose up -d redis
+   ```
+
+   `redis-check-aof --fix` 会截断损坏的尾部（只丢失损坏点之后的少量写入）。
+   Redis 里是缓存、限流计数、会话粘性、并发槽位等**可重建**数据，主数据在 PostgreSQL，无需恢复；
+4. 依赖恢复后重启应用（容器部署：`docker compose --profile app up -d`；宿主机进程用你的进程管理器重启）。
+   Portara 启动时对数据库迁移与 Redis 各做 15 × 2 秒重试，依赖慢一点也会等。
+
+**其他提示**：
+
+- Redis 日志报 `Memory overcommit must be enabled!` 时，在宿主机设置 `vm.overcommit_memory=1`
+  （写入 `/etc/sysctl.d/`，容器内无法设置）；
+- 非正常关机也可能留下 PostgreSQL 异常；若日志出现数据库错误，先看 `docker logs portara-postgres-1`。
+
 ## 升级
 
 ```bash
@@ -98,6 +135,7 @@ systemctl restart portara   # 或 docker compose --profile app up -d --build
 | PostgreSQL | 渠道、账户、路由、密钥、日志、计费 |
 | `.env` | 主密钥与会话密钥 —— **丢了就解不开已存的上游密钥** |
 
-Redis 只存会话、粘性与并发槽位这类可重建的数据，不需要备份。
+Redis 只存会话、粘性、并发槽位与缓存这类可重建的数据，不需要备份；但它损坏（如断电导致 AOF
+文件损坏）时会影响启动，恢复办法见「启动失败与恢复」。
 
 > 主密钥必须和数据库一起备份。只有数据库没有主密钥，等于上游凭据全部作废。

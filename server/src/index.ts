@@ -5,31 +5,56 @@ import { closeDb, runMigrations } from './db.js'
 import { env, printStartupWarnings } from './env.js'
 import { closeProxyAgents } from './services/proxyAgent.js'
 import { closeRedis, redis } from './redis.js'
+import { startupRetry } from './lib/startupRetry.js'
 import { getSettings, purgeOldLogs } from './services/settings.js'
 import { refreshSessionUsageChannels } from './services/usageFetch.js'
 import { pruneSessions } from './services/sessions.js'
 import { refreshTrafficRollups, rollupIntervalMs } from './services/trafficRollup.js'
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
-
-/** 依赖可能比应用晚就绪（compose 启动顺序），迁移失败时重试 */
+/** 依赖可能比应用晚就绪（compose 启动顺序 / 开机时序），迁移失败时重试 */
 async function migrateWithRetry(attempts = 15): Promise<void> {
-  for (let i = 1; i <= attempts; i++) {
-    try {
+  await startupRetry(
+    async () => {
       const applied = await runMigrations()
       console.log(
         applied.length > 0
           ? `[portara] 已执行迁移：${applied.join(', ')}`
           : '[portara] 数据库结构已是最新'
       )
-      return
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err)
-      if (i === attempts) throw err
-      console.warn(`[portara] 迁移失败（第 ${i}/${attempts} 次），2s 后重试：${msg}`)
-      await sleep(2000)
+    },
+    {
+      attempts,
+      delayMs: 2000,
+      onRetry: (err, attempt, total) => {
+        const msg = err instanceof Error ? err.message : String(err)
+        console.warn(`[portara] 迁移失败（第 ${attempt}/${total} 次），2s 后重试：${msg}`)
+      }
     }
-  }
+  )
+}
+
+/**
+ * 等待 Redis 就绪。
+ *
+ * 与数据库迁移同口径的有限重试（15×2s）：开机时用户级 systemd 单元可能早于
+ * Docker 容器里 Redis 启动；容器也可能处于重启中。重试耗尽仍失败则退出，
+ * 由进程管理器重启（systemd RestartSteps 退避 / 容器 restart policy）。
+ */
+async function waitForRedis(attempts = 15): Promise<void> {
+  await startupRetry(
+    async () => {
+      await redis.ping()
+      console.log('[portara] Redis 连接正常')
+    },
+    {
+      attempts,
+      delayMs: 2000,
+      onRetry: (err, attempt, total) => {
+        const msg = err instanceof Error ? err.message : String(err)
+        console.warn(`[portara] Redis 未就绪（第 ${attempt}/${total} 次），2s 后重试：${msg}`)
+      }
+    }
+  )
 }
 
 async function main(): Promise<void> {
@@ -43,12 +68,14 @@ async function main(): Promise<void> {
   }
 
   try {
-    await redis.ping()
-    console.log('[portara] Redis 连接正常')
+    await waitForRedis()
   } catch (err) {
     console.error(
-      '[portara] Redis 不可用：',
+      '[portara] Redis 不可用（已重试 15 次）：',
       err instanceof Error ? err.message : String(err)
+    )
+    console.error(
+      '[portara] 请检查 Redis 服务/容器是否已启动，以及 AOF 文件是否损坏（见部署文档「启动失败与恢复」）'
     )
     process.exit(1)
   }
