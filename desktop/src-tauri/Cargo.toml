@@ -1,0 +1,26 @@
+[package]
+name = "portara-desktop"
+version = "0.6.13"
+description = "Portara Desktop"
+authors = ["Crequency Open Source Organization"]
+license = "AGPL-3.0-only"
+edition = "2021"
+
+[lib]
+name = "portara_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-single-instance = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+ureq = { version = "2", default-features = false }
+winreg = "0.52"
+getrandom = "0.2"
+base64 = "0.22"
+arboard = "3"
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Security_Cryptography", "Win32_System_JobObjects", "Win32_System_Threading"] }

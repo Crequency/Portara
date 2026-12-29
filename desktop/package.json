@@ -1,0 +1,26 @@
+{
+  "name": "@portara/desktop",
+  "version": "0.6.13",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "test": "node --import tsx --test tests/*.test.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build:gateway": "node scripts/build-gateway.mjs",
+    "tauri": "tauri",
+    "smoke": "node tests/smoke-gateway.mjs",
+    "build:windows": "node scripts/build-windows.mjs"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "hono": "^4.13.13"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
+    "@types/node": "^24.19.1",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
+  }
+}
