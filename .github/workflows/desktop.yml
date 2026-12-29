@@ -35,7 +35,20 @@ jobs:
           version: '11.25.0'
       - name: Install Inno Setup 6.7.3
         shell: pwsh
-        run: choco install innosetup --version=6.7.3 -y --no-progress
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # The Chocolatey community feed does not carry 6.7.3; use the official release asset pinned by SHA-256.
+          $url = 'https://github.com/jrsoftware/issrc/releases/download/is-6_7_3/innosetup-6.7.3.exe'
+          $expected = '9c73c3bae7ed48d44112a0f48e66742c00090bdb5bef71d9d3c056c66e97b732'
+          $exe = Join-Path $env:RUNNER_TEMP 'innosetup-6.7.3.exe'
+          Invoke-WebRequest -Uri $url -OutFile $exe -UseBasicParsing
+          $actual = (Get-FileHash -Algorithm SHA256 $exe).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) { throw "Inno Setup checksum mismatch: $actual" }
+          $p = Start-Process -FilePath $exe -ArgumentList @('/VERYSILENT','/CURRENTUSER','/SUPPRESSMSGBOXES','/NORESTART') -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Inno Setup installer failed with exit code $($p.ExitCode)" }
+          $iscc = Join-Path $env:LOCALAPPDATA 'Programs\Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path -LiteralPath $iscc)) { throw "ISCC.exe not found at $iscc" }
+          & $iscc /? | Select-Object -First 1
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --child-concurrency=2 --network-concurrency=4
       - name: Typecheck desktop gateway
