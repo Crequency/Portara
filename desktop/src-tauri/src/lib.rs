@@ -28,6 +28,8 @@ use windows_sys::Win32::System::JobObjects::{
 use winreg::enums::HKEY_CURRENT_USER;
 use winreg::RegKey;
 
+mod updater;
+
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const RUN_KEY: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 const RUN_VALUE: &str = "Portara";
@@ -315,14 +317,18 @@ fn issue_bootstrap_ticket(spec: &GatewaySpec) -> Result<String, String> {
 
 fn choose_port(root: &Path) -> Result<u16, String> {
     let config_path = root.join("config.json");
+    // 保留 config.json 里其它字段（例如 updateFeed），只更新 port。
+    let mut config = match fs::read_to_string(&config_path)
+        .ok()
+        .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok())
+    {
+        Some(value) if value.is_object() => value,
+        _ => serde_json::json!({}),
+    };
     let mut preferred: u16 = 52740;
-    if let Ok(text) = fs::read_to_string(&config_path) {
-        if let Ok(v) = serde_json::from_str::<serde_json::Value>(&text) {
-            if let Some(p) = v.get("port").and_then(|x| x.as_u64()) {
-                if p > 0 && p < 65536 {
-                    preferred = p as u16;
-                }
-            }
+    if let Some(p) = config.get("port").and_then(|x| x.as_u64()) {
+        if p > 0 && p < 65536 {
+            preferred = p as u16;
         }
     }
 
@@ -336,7 +342,7 @@ fn choose_port(root: &Path) -> Result<u16, String> {
     }
     let port = chosen.ok_or_else(|| "no free loopback port found".to_string())?;
     let _ = fs::create_dir_all(root);
-    let config = serde_json::json!({ "port": port });
+    config["port"] = serde_json::json!(port);
     let _ = fs::write(
         &config_path,
         serde_json::to_vec_pretty(&config).unwrap_or_default(),
@@ -431,7 +437,7 @@ fn build_tray_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let pause = MenuItem::with_id(app, "pause", pause_text, true, None::<&str>)?;
     let autostart = MenuItem::with_id(app, "autostart", autostart_text, true, None::<&str>)?;
     let sep1 = PredefinedMenuItem::separator(app)?;
-    let check_update = MenuItem::with_id(app, "check-update", "检查更新", false, None::<&str>)?;
+    let check_update = MenuItem::with_id(app, "check-update", "检查更新", true, None::<&str>)?;
     let open_logs = MenuItem::with_id(app, "open-logs", "打开日志目录", true, None::<&str>)?;
     let sep2 = PredefinedMenuItem::separator(app)?;
     let quit = MenuItem::with_id(app, "quit", "退出 Portara", true, None::<&str>)?;
@@ -569,13 +575,7 @@ fn handle_menu_event(app: &AppHandle, id: &str) {
         "pause" => toggle_pause(app),
         "autostart" => toggle_autostart(app),
         "open-logs" => open_logs_dir(app),
-        "check-update" => {
-            // The update manager is wired in a later step; keep this explicit for now.
-            log_line(
-                &data_root(),
-                "[shell] update check requested (not configured)",
-            );
-        }
+        "check-update" => updater::request_manual_check(app.clone()),
         "quit" => quit_app(app),
         _ => {}
     }
@@ -706,6 +706,9 @@ fn spawn_supervisor(app: AppHandle) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    if let Some(code) = updater::maybe_run_apply_helper() {
+        std::process::exit(code);
+    }
     let autostart = std::env::args().any(|a| a == "--autostart");
 
     tauri::Builder::default()
@@ -813,6 +816,7 @@ pub fn run() {
                 .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?;
             let handle = app.handle().clone();
             spawn_supervisor(handle);
+            updater::start_background_checks(app.handle().clone());
             log_line(&root, &format!("[shell] ready on 127.0.0.1:{port}"));
             Ok(())
         })

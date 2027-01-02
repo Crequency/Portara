@@ -46,8 +46,10 @@ A desktop host lives under [`desktop/`](desktop/README.md): Tauri 2 shell + Node
 PGlite / in-process cache, packaged by Inno Setup. It requires no Docker, PostgreSQL or Redis
 and keeps the Server mode unchanged. Windows 10 22H2 / Windows 11 x64 only for now.
 
-The installer is unsigned and the self-written updater is not wired in yet. See
-[`desktop/README.md`](desktop/README.md) for build commands, data locations and known limits.
+The installer is unsigned. The self-written updater (Ed25519-signed manifest, download
+verification, data backup and helper-driven silent Inno install) is implemented but has not yet
+been exercised end-to-end. See [`desktop/README.md`](desktop/README.md) for build commands,
+update manifest format, data locations and known limits.
 
 ## Documentation
 

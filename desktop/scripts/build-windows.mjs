@@ -99,4 +99,20 @@ await fs.mkdir(path.join(distDir, 'windows'), { recursive: true })
 run(iscc, ['/Q', '/DAppVersion=' + version, path.join(desktopDir, 'installer', 'Portara.iss')], desktopDir, false)
 const installer = path.join(distDir, 'windows', 'Portara-Setup-' + version + '-x64.exe')
 const stat = await fs.stat(installer)
-console.log('\n[desktop:build] DONE: ' + installer + ' (' + (stat.size / 1024 / 1024).toFixed(1) + ' MB)')
+console.log('[desktop:build] installer ready: ' + installer + ' (' + (stat.size / 1024 / 1024).toFixed(1) + ' MB)')
+
+// 更新清单：只有配置了 Ed25519 签名私钥（环境变量或文件）时才生成。
+const manifestScript = path.join(desktopDir, 'scripts', 'make-manifest.mjs')
+const signingKeyConfigured = Boolean(
+  (process.env.PORTARA_UPDATE_SIGNING_KEY || '').trim() ||
+  (process.env.PORTARA_UPDATE_SIGNING_KEY_FILE || '').trim()
+)
+if (signingKeyConfigured) {
+  const manifestArgs = [manifestScript, '--installer', installer]
+  if (process.env.PORTARA_UPDATE_ASSET_URL) manifestArgs.push('--url', process.env.PORTARA_UPDATE_ASSET_URL)
+  run(process.execPath, manifestArgs, desktopDir, false)
+} else {
+  console.log('[desktop:build] update signing key not configured; skipping latest.json')
+}
+
+console.log('\n[desktop:build] DONE: ' + installer)

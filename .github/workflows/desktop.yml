@@ -12,6 +12,7 @@ on:
       - '.github/workflows/desktop.yml'
   push:
     branches:
+      - main
       - feat/desktop-windows
     paths:
       - 'desktop/**'
@@ -63,6 +64,7 @@ jobs:
         env:
           CARGO_BUILD_JOBS: '4'
           UV_THREADPOOL_SIZE: '4'
+          PORTARA_UPDATE_SIGNING_KEY: ${{ secrets.PORTARA_UPDATE_SIGNING_KEY }}
       - name: Desktop gateway end-to-end smoke
         run: pnpm desktop:smoke
       - name: Upload installer
@@ -71,3 +73,9 @@ jobs:
           name: portara-windows-x64
           path: desktop/dist/windows/Portara-Setup-*-x64.exe
           if-no-files-found: error
+      - name: Upload update manifest (when signed)
+        uses: actions/upload-artifact@v4
+        with:
+          name: portara-windows-update-manifest
+          path: desktop/dist/windows/latest.json
+          if-no-files-found: ignore

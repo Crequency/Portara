@@ -10,7 +10,8 @@
     "build:gateway": "node scripts/build-gateway.mjs",
     "tauri": "tauri",
     "smoke": "node tests/smoke-gateway.mjs",
-    "build:windows": "node scripts/build-windows.mjs"
+    "build:windows": "node scripts/build-windows.mjs",
+    "make-manifest": "node scripts/make-manifest.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.4",
