@@ -103,7 +103,7 @@ pnpm --filter @portara/desktop build:gateway
 ```powershell
 # 使用 PEM 文件；或把 PEM 文本放进 PORTARA_UPDATE_SIGNING_KEY
 node desktop/scripts/make-manifest.mjs `
-  --installer desktop/dist/windows/Portara-Setup-0.6.14-x64.exe `
+  --installer desktop/dist/windows/Portara-Setup-0.7.0-x64.exe `
   --notes-file release-notes.md `
   --out desktop/dist/windows/latest.json `
   --key-file <path-to-signing-key.pem>

@@ -1,7 +1,7 @@
 ; Portara Desktop — Windows installer (Inno Setup 6)
-; Build with: ISCC /DAppVersion=0.6.13 ..\installer\Portara.iss
+; Build with: ISCC /DAppVersion=0.7.0 ..\installer\Portara.iss
 #ifndef AppVersion
-  #define AppVersion "0.6.13"
+  #define AppVersion "0.7.0"
 #endif
 
 #define AppName "Portara"

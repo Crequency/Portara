@@ -1,6 +1,6 @@
 [package]
 name = "portara-desktop"
-version = "0.6.13"
+version = "0.7.0"
 description = "Portara Desktop"
 authors = ["Crequency Open Source Organization"]
 license = "AGPL-3.0-only"
