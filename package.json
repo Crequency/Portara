@@ -24,6 +24,11 @@
     "brand": "node scripts/brand.mjs",
     "brand:check": "node scripts/brand.mjs --check",
     "ui:check": "node scripts/ui/sweep.mjs",
-    "ui:keys": "node scripts/ui/keys-leak.mjs"
+    "ui:keys": "node scripts/ui/keys-leak.mjs",
+    "desktop:test": "pnpm --filter @portara/desktop test",
+    "desktop:typecheck": "pnpm --filter @portara/desktop typecheck",
+    "desktop:gateway": "pnpm --filter @portara/desktop build:gateway",
+    "desktop:smoke": "pnpm --filter @portara/desktop smoke",
+    "desktop:build": "node desktop/scripts/build-windows.mjs"
   }
 }

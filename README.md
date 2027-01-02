@@ -40,6 +40,17 @@ pnpm install && pnpm build && pnpm start
 Open <http://127.0.0.1:52740/>, sign in with the administrator account from `.env`, issue a key
 and call the gateway with any OpenAI SDK.
 
+## Desktop (Windows, experimental)
+
+A desktop host lives under [`desktop/`](desktop/README.md): Tauri 2 shell + Node sidecar +
+PGlite / in-process cache, packaged by Inno Setup. It requires no Docker, PostgreSQL or Redis
+and keeps the Server mode unchanged. Windows 10 22H2 / Windows 11 x64 only for now.
+
+The installer is unsigned. The self-written updater (Ed25519-signed manifest, download
+verification, data backup and helper-driven silent Inno install) is implemented but has not yet
+been exercised end-to-end. See [`desktop/README.md`](desktop/README.md) for build commands,
+update manifest format, data locations and known limits.
+
 ## Documentation
 
 The full documentation site lives in [`pandecta/`](pandecta/) and is published by

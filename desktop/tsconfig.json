@@ -1,0 +1,20 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": [
+      "ES2023"
+    ],
+    "types": [
+      "node"
+    ],
+    "noEmit": true
+  },
+  "include": [
+    "gateway/**/*.ts",
+    "tests/**/*.ts",
+    "scripts/**/*.ts",
+    "../server/src/**/*.ts"
+  ]
+}

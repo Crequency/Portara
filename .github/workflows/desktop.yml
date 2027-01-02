@@ -1,0 +1,81 @@
+name: Desktop (Windows)
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'desktop/**'
+      - 'server/src/host.ts'
+      - 'server/src/index.ts'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/desktop.yml'
+  push:
+    branches:
+      - main
+      - feat/desktop-windows
+    paths:
+      - 'desktop/**'
+      - 'server/src/host.ts'
+      - 'server/src/index.ts'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/desktop.yml'
+
+jobs:
+  windows-x64:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: pnpm/action-setup@v4
+        with:
+          version: '11.25.0'
+      - name: Install Inno Setup 6.7.3
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # The Chocolatey community feed does not carry 6.7.3; use the official release asset pinned by SHA-256.
+          $url = 'https://github.com/jrsoftware/issrc/releases/download/is-6_7_3/innosetup-6.7.3.exe'
+          $expected = '9c73c3bae7ed48d44112a0f48e66742c00090bdb5bef71d9d3c056c66e97b732'
+          $exe = Join-Path $env:RUNNER_TEMP 'innosetup-6.7.3.exe'
+          Invoke-WebRequest -Uri $url -OutFile $exe -UseBasicParsing
+          $actual = (Get-FileHash -Algorithm SHA256 $exe).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) { throw "Inno Setup checksum mismatch: $actual" }
+          $p = Start-Process -FilePath $exe -ArgumentList @('/VERYSILENT','/CURRENTUSER','/SUPPRESSMSGBOXES','/NORESTART') -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Inno Setup installer failed with exit code $($p.ExitCode)" }
+          $iscc = Join-Path $env:LOCALAPPDATA 'Programs\Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path -LiteralPath $iscc)) { throw "ISCC.exe not found at $iscc" }
+          & $iscc /? | Select-Object -First 1
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --child-concurrency=2 --network-concurrency=4
+      - name: Typecheck desktop gateway
+        run: pnpm desktop:typecheck
+      - name: Unit tests (server, web, desktop adapters)
+        run: |
+          pnpm --filter @portara/server test
+          pnpm --filter @portara/web test
+          pnpm desktop:test
+      - name: Build Windows desktop installer
+        run: pnpm desktop:build
+        env:
+          CARGO_BUILD_JOBS: '4'
+          UV_THREADPOOL_SIZE: '4'
+          PORTARA_UPDATE_SIGNING_KEY: ${{ secrets.PORTARA_UPDATE_SIGNING_KEY }}
+      - name: Desktop gateway end-to-end smoke
+        run: pnpm desktop:smoke
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: portara-windows-x64
+          path: desktop/dist/windows/Portara-Setup-*-x64.exe
+          if-no-files-found: error
+      - name: Upload update manifest (when signed)
+        uses: actions/upload-artifact@v4
+        with:
+          name: portara-windows-update-manifest
+          path: desktop/dist/windows/latest.json
+          if-no-files-found: ignore
